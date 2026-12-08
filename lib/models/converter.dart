@@ -509,21 +509,26 @@ class Parsers {
           ]);
       }
     }
-    final String url = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/$from/$to.min.json";
-    final http.Response response = await http.get(Uri.parse(url));
-    if (response.statusCode == 200) {
-      final Map<String, dynamic> json = jsonDecode(response.body);
-      if (json.containsKey(to)) {
-        final double rate = double.parse(json[to].toString());
+    final List<String> urls = <String>[
+      "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/$from.json",
+      "https://allratestoday.com/api/compat/currency-api/latest/v1/currencies/$from.json",
+    ];
+    for (final String url in urls) {
+      try {
+        final http.Response response = await http.get(Uri.parse(url));
+        if (response.statusCode != 200) continue;
+        final Map<String, dynamic> json = jsonDecode(response.body);
+        final dynamic rates = json[from];
+        if (rates is! Map || !rates.containsKey(to)) continue;
+        final double rate = double.parse(rates[to].toString());
         result.results.add("${format.format(rate * amount)} ${to.toUpperCase()}");
         result.results.add("1 $from = $rate $to".toUpperCase());
-      } else {
-        result.error = "Could not find currency in result..";
+        return result;
+      } catch (_) {
+        continue;
       }
-    } else {
-      return result..error = "Could not find the currencies";
     }
-    return result;
+    return result..error = "Could not find the currencies";
   }
 
   final TimeZones timeZone = TimeZones();
