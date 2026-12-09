@@ -4,6 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/classes/saved_maps.dart';
 import '../../models/design_settings.dart';
 import '../../models/settings.dart';
+import 'widgets/agenda_surface.dart';
+import 'widgets/folio_surface.dart';
+import 'widgets/umbra_surface.dart';
+import 'widgets/frontier_surface.dart';
+import 'widgets/rewind_surface.dart';
+import 'widgets/sprite_surface.dart';
 
 part 'launcher_design_config.dart';
 part 'launcher_palette.dart';
@@ -246,6 +252,159 @@ abstract final class LodestoneTokens {
         fontWeight: FontWeight.w500,
         letterSpacing: 1.3,
       ));
+}
+
+/// 2D sprite game: ink outlines, a checkerboard ground, dithered light, hard
+/// drop shadows, and pixel type. Derived from the live launcher palette.
+abstract final class SpriteTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static SpriteInks get inks => SpriteInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => inks.selection;
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w500,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(GoogleFonts.pixelifySans(
+        fontSize: size,
+        color: color ?? foreground,
+        fontWeight: weight,
+        letterSpacing: spacing,
+        height: 1.25,
+      ));
+
+  /// Silkscreen caps for tags, section headers, and key caps.
+  static TextStyle label({double size = 8, Color? color, double spacing = 0.8}) =>
+      launcherTextStyle(spriteLabelStyle(size: size, color: color ?? dim, spacing: spacing));
+}
+
+/// A frontier map in one sepia ink on aged parchment, with an oxblood route, set in
+/// Spectral with engraved map-label caps. Derived from the live palette.
+abstract final class FrontierTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static FrontierInks get inks => FrontierInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => inks.selection;
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w500,
+    double spacing = 0,
+    bool italic = false,
+  }) =>
+      launcherTextStyle(GoogleFonts.spectral(
+        fontSize: size,
+        color: color ?? foreground,
+        fontWeight: weight,
+        fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+        letterSpacing: spacing,
+        height: 1.3,
+      ));
+
+  /// Widely spaced map-label caps for regions, counts, and legends.
+  static TextStyle label({double size = 11, Color? color, double spacing = 2.4}) =>
+      launcherTextStyle(frontierLabelStyle(size: size, color: color ?? dim, spacing: spacing));
+}
+
+/// A late-night CRT playing a tape: a dusk screen, phosphor cream, coral, and
+/// sunset stripes, set in Chakra Petch with on-screen-display caps. Derived
+/// from the live palette.
+abstract final class RewindTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static RewindInks get inks => RewindInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => inks.selection;
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w500,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(GoogleFonts.chakraPetch(
+        fontSize: size,
+        color: color ?? foreground,
+        fontWeight: weight,
+        letterSpacing: spacing,
+        height: 1.3,
+      ));
+
+  /// On-screen-display caps for counts, headers, and key captions.
+  static TextStyle label({double size = 12, Color? color, double spacing = 1.4}) =>
+      launcherTextStyle(rewindOsdStyle(size: size, color: color ?? dim, spacing: spacing));
+}
+
+/// A calendar widget: frosted green-teal glass, frosted cards, and a teal
+/// accent, set in Inter. Derived from the live palette.
+abstract final class AgendaTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static AgendaInks get inks => AgendaInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => Color.alphaBlend(accent.withValues(alpha: inks.dark ? 0.22 : 0.16), background);
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w400,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(agendaTextStyle(size: size, color: color ?? foreground, weight: weight, spacing: spacing));
+}
+
+/// A browser sidebar's "Search tabs" popover over a dot-matrix page: frosted
+/// slate glass, soft fills, a lighter pill for the selected row, and a
+/// halftone dot field, set in Geist. Derived from the live palette.
+abstract final class FolioTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static FolioInks get inks => FolioInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => Color.alphaBlend(inks.pill, background);
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w400,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(folioTextStyle(size: size, color: color ?? foreground, weight: weight, spacing: spacing));
+}
+
+/// A dashboard in deep space: sparse stars and a shaft of light, charcoal
+/// glass, spaced capital labels, and an ember mark beside the selected row,
+/// set in Manrope. Derived from the live palette.
+abstract final class UmbraTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static UmbraInks get inks => UmbraInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => Color.alphaBlend(inks.pill, background);
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w500,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(umbraTextStyle(size: size, color: color ?? foreground, weight: weight, spacing: spacing));
+
+  /// Spaced capitals for section labels, like "RECENT ACTIVITY".
+  static TextStyle caps({double size = 10, Color? color}) =>
+      launcherTextStyle(umbraCapsStyle(size: size, color: color ?? inks.faint));
 }
 
 @immutable

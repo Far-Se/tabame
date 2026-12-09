@@ -22,6 +22,12 @@ import 'widgets/thermal_surface.dart';
 import 'widgets/satin_surface.dart';
 import 'widgets/ground_glass_surface.dart';
 import 'widgets/lodestone_surface.dart';
+import 'widgets/agenda_surface.dart';
+import 'widgets/folio_surface.dart';
+import 'widgets/umbra_surface.dart';
+import 'widgets/frontier_surface.dart';
+import 'widgets/rewind_surface.dart';
+import 'widgets/sprite_surface.dart';
 import 'widgets/radiant_surface.dart';
 import 'widgets/ukiyoe_surface.dart';
 import 'widgets/ivory_grove_surface.dart';
@@ -65,6 +71,12 @@ part 'launcher_designs/terminal_launcher_design.dart';
 part 'launcher_designs/thermal_launcher_design.dart';
 part 'launcher_designs/ground_glass_launcher_design.dart';
 part 'launcher_designs/lodestone_launcher_design.dart';
+part 'launcher_designs/sprite_launcher_design.dart';
+part 'launcher_designs/frontier_launcher_design.dart';
+part 'launcher_designs/rewind_launcher_design.dart';
+part 'launcher_designs/agenda_launcher_design.dart';
+part 'launcher_designs/folio_launcher_design.dart';
+part 'launcher_designs/umbra_launcher_design.dart';
 part 'launcher_designs/satin_launcher_design.dart';
 part 'launcher_designs/toon_launcher_design.dart';
 part 'launcher_designs/transit_launcher_design.dart';
@@ -120,6 +132,12 @@ extension LauncherDesignBuilder on LauncherDesign {
         LauncherDesign.thermal => _thermalOuterDecoration(),
         LauncherDesign.groundGlass => _groundGlassOuterDecoration(),
         LauncherDesign.lodestone => _lodestoneOuterDecoration(surface),
+        LauncherDesign.sprite => _spriteOuterDecoration(surface),
+        LauncherDesign.frontier => _frontierOuterDecoration(surface),
+        LauncherDesign.rewind => _rewindOuterDecoration(surface),
+        LauncherDesign.agenda => _agendaOuterDecoration(surface),
+        LauncherDesign.folio => _folioOuterDecoration(surface),
+        LauncherDesign.umbra => _umbraOuterDecoration(surface),
         LauncherDesign.toon => _toonOuterDecoration(),
         LauncherDesign.transit => _transitOuterDecoration(surface, accent),
         LauncherDesign.tui => _tuiOuterDecoration(surface),
@@ -181,6 +199,12 @@ extension LauncherDesignBuilder on LauncherDesign {
       LauncherDesign.thermal => _ThermalSearchBar(content),
       LauncherDesign.groundGlass => _GroundGlassSearchBar(content),
       LauncherDesign.lodestone => _LodestoneSearchBar(content),
+      LauncherDesign.sprite => _SpriteSearchBar(content),
+      LauncherDesign.frontier => _FrontierSearchBar(content),
+      LauncherDesign.rewind => _RewindSearchBar(content),
+      LauncherDesign.agenda => _AgendaSearchBar(content),
+      LauncherDesign.folio => _FolioSearchBar(content),
+      LauncherDesign.umbra => _UmbraSearchBar(content),
       LauncherDesign.toon => _ToonSearchBar(content),
       LauncherDesign.transit => _TransitSearchBar(content),
       LauncherDesign.tui => _TuiSearchBar(content),

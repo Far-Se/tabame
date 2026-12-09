@@ -1,5 +1,7 @@
 #include "flutter_window.h"
 
+#include <algorithm>
+#include <chrono>
 #include <optional>
 #include <shellapi.h>
 #include <string>
@@ -13,6 +15,20 @@
 namespace {
 
 constexpr UINT kWmCopyGlobalData = 0x0049;
+
+// When the Flutter view is resized, the engine blocks for up to 100 ms
+// (kWindowResizeTimeout in engine/.../windows/flutter_windows_view.cc) waiting
+// for a frame at the new size. If the frame is late, the engine stops waiting
+// but keeps that size as its resize target and discards every frame of a
+// different size. If the view then goes back to the size the render surface
+// already has (grow then shrink back, fast), the engine treats that as "no
+// resize": the target never changes and every later frame is discarded.
+// Input and cursors keep working, but nothing repaints, and ForceRedraw does
+// nothing in that state. Only another real resize clears it.
+constexpr auto kEngineResizeTimeout = std::chrono::milliseconds(100);
+constexpr UINT_PTR kSurfaceRefreshTimerId = 0x54424D52;
+constexpr UINT kSurfaceRefreshDelayMs = 150;
+constexpr UINT kSurfaceRefreshMaxDelayMs = 2000;
 
 bool IsCurrentProcessElevated() {
   HANDLE token = nullptr;
@@ -130,6 +146,10 @@ bool FlutterWindow::OnCreate() {
             flutter_controller_->ForceRedraw();
           }
           result->Success();
+        } else if (call.method_name() == "refreshSurface") {
+          surface_refresh_attempts_ = 0;
+          RefreshRenderSurface();
+          result->Success();
         } else if (call.method_name() == "setGlassEffect") {
           const auto* arguments = call.arguments()
               ? std::get_if<flutter::EncodableMap>(call.arguments()) : nullptr;
@@ -162,7 +182,70 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+bool FlutterWindow::ResizeFlutterView(int width, int height) {
+  HWND view = flutter_controller_->view()->GetNativeWindow();
+  const auto start = std::chrono::steady_clock::now();
+  // Sends WM_SIZE to the view synchronously; the engine blocks inside it.
+  ::SetWindowPos(view, nullptr, 0, 0, width, height,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER |
+                     SWP_NOACTIVATE);
+  return std::chrono::steady_clock::now() - start < kEngineResizeTimeout;
+}
+
+// Gives the engine a real resize without touching the host window: the view
+// grows by a pixel or two (the host clips child windows, so nothing on screen
+// moves). Once the engine has presented a frame at that size, the view goes
+// back to the client area size. The render surface is then a different size
+// from the client area, so that second step is a real resize too, and the
+// engine's target ends up at the size the framework actually renders.
+void FlutterWindow::RefreshRenderSurface() {
+  if (refreshing_surface_ || !flutter_controller_ ||
+      !flutter_controller_->view()) {
+    return;
+  }
+  HWND host = GetHandle();
+  ::KillTimer(host, kSurfaceRefreshTimerId);
+
+  const RECT client = GetClientArea();
+  const int width = client.right - client.left;
+  const int height = client.bottom - client.top;
+  if (width <= 0 || height <= 0) {
+    // Minimized: the next restore resizes the view anyway.
+    surface_refresh_attempts_ = 0;
+    return;
+  }
+
+  refreshing_surface_ = true;
+  RECT view_rect = {};
+  ::GetClientRect(flutter_controller_->view()->GetNativeWindow(), &view_rect);
+  // Pick a height the view doesn't already have, or no WM_SIZE is sent.
+  const int grown_height =
+      view_rect.bottom - view_rect.top == height + 1 ? height + 2 : height + 1;
+
+  if (ResizeFlutterView(width, grown_height)) {
+    ResizeFlutterView(width, height);
+    surface_refresh_attempts_ = 0;
+  } else {
+    // The frame was late. Shrinking back now would cause the stall this is
+    // fixing, so stay 1-2 px taller (clipped, invisible) and retry later.
+    ++surface_refresh_attempts_;
+    const UINT delay = std::min<UINT>(
+        kSurfaceRefreshDelayMs << std::min(surface_refresh_attempts_, 4),
+        kSurfaceRefreshMaxDelayMs);
+    ::SetTimer(host, kSurfaceRefreshTimerId, delay, nullptr);
+  }
+  refreshing_surface_ = false;
+}
+
+void FlutterWindow::ScheduleRenderSurfaceRefresh(UINT delay_ms) {
+  surface_refresh_attempts_ = 0;
+  ::SetTimer(GetHandle(), kSurfaceRefreshTimerId, delay_ms, nullptr);
+}
+
 void FlutterWindow::OnDestroy() {
+  if (GetHandle()) {
+    ::KillTimer(GetHandle(), kSurfaceRefreshTimerId);
+  }
   glass_backdrop_.reset();
   startup_channel_.reset();
   native_window_channel_.reset();
@@ -197,6 +280,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
         glass_backdrop_->RefreshTheme();
         break;
     }
+  }
+  if (message == WM_TIMER && wparam == kSurfaceRefreshTimerId) {
+    RefreshRenderSurface();
+    return 0;
   }
   if (message == WM_DROPFILES) {
     const HDROP drop = reinterpret_cast<HDROP>(wparam);
@@ -262,6 +349,19 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_SYSKEYUP:
     case WM_SYSKEYDOWN:
       return 0;
+
+    case WM_SIZE: {
+      // Win32Window resizes the Flutter view here. If the engine gave up
+      // waiting for the resized frame, a quick resize back can stall the
+      // view, so check on it once resizing settles.
+      const auto start = std::chrono::steady_clock::now();
+      const LRESULT result =
+          Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+      if (std::chrono::steady_clock::now() - start >= kEngineResizeTimeout) {
+        ScheduleRenderSurfaceRefresh(kSurfaceRefreshDelayMs);
+      }
+      return result;
+    }
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);

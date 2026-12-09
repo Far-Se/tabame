@@ -2,6 +2,12 @@
 
 ## New Features
 
+- Added the `Umbra` QuickMenu and Launcher design.
+- Added the `Folio` QuickMenu and Launcher design.
+- Added the `Agenda` QuickMenu and Launcher design.
+- Added the `Rewind` QuickMenu and Launcher design.
+- Added the `Frontier` QuickMenu and Launcher design.
+- Added the `Sprite` QuickMenu and Launcher design.
 - Added the `Void` QuickMenu design.
 - Added the `Lamp` QuickMenu design.
 - Added QuickLaunch buttons.

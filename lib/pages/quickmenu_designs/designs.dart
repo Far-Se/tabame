@@ -1,5 +1,6 @@
 import '../../models/design_settings.dart';
 import '../../widgets/widgets/design_preview.dart';
+import 'design_agenda.dart';
 import 'design_arcade.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:window_manager/window_manager.dart';
@@ -19,6 +20,8 @@ import 'design_command_deck.dart';
 import 'design_console.dart';
 // import 'design_family_guy.dart';
 import 'design_fluent.dart';
+import 'design_folio.dart';
+import 'design_frontier.dart';
 import 'design_foundry.dart';
 import 'design_gazette.dart';
 import 'design_launcher_ports.dart';
@@ -34,12 +37,15 @@ import 'design_notion.dart';
 import 'design_orbit.dart';
 import 'design_outrun.dart';
 import 'design_outrun2.dart';
+import 'design_rewind.dart';
 import 'design_player.dart';
 import 'design_rundown.dart';
 import 'design_serene.dart';
+import 'design_sprite.dart';
 import 'design_steam.dart';
 import 'design_switchboard.dart';
 import 'design_tech.dart';
+import 'design_umbra.dart';
 import 'design_terminal.dart';
 import 'design_terminal2.dart';
 import 'design_tui.dart';
@@ -162,6 +168,12 @@ class _LoadQuickMenuDesignState extends State<LoadQuickMenuDesign> with QuickMen
       QuickMenuDesigns.orbit => MainMenuOrbitWidget(key: ValueKey<int>(_refreshCounter)),
       QuickMenuDesigns.lamp => MainMenuLampWidget(key: ValueKey<int>(_refreshCounter)),
       QuickMenuDesigns.voidDesign => MainMenuVoidWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.sprite => MainMenuSpriteWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.frontier => MainMenuFrontierWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.rewind => MainMenuRewindWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.agenda => MainMenuAgendaWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.folio => MainMenuFolioWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.umbra => MainMenuUmbraWidget(key: ValueKey<int>(_refreshCounter)),
       QuickMenuDesigns.ivoryGrove ||
       QuickMenuDesigns.ukiyoe ||
       QuickMenuDesigns.radiant ||

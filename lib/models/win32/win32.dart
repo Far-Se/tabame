@@ -12,6 +12,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../design_settings.dart';
 import '../globals.dart';
+import '../quick_menu_bar_layout.dart';
 import '../settings.dart';
 import 'imports.dart';
 import 'keys.dart';
@@ -911,6 +912,12 @@ class Win32 {
           verticalPosition -= 70;
           horizontalPosition -= 10;
           break;
+        case QuickMenuDesigns.agenda:
+          // The lift is large, so keep the header on screen near the top edge.
+          final double monitorTop = (Monitor.monitorSizes[Monitor.getCursorMonitor()]?.y ?? 0).toDouble();
+          final double lifted = verticalPosition - _agendaWindowListOffset();
+          verticalPosition = lifted < monitorTop ? monitorTop : lifted;
+          break;
         default:
           verticalPosition -= 40;
           break;
@@ -925,6 +932,21 @@ class Win32 {
     free(anchorPoint);
     free(popupBounds);
     free(popupSize);
+  }
+
+  /// How far the Agenda QuickMenu is lifted so the pointer lands on the first
+  /// window row rather than the clock header. Mirrors `MainMenuAgendaWidget`:
+  /// the header and week strip, the bars placed at the top, the "Windows"
+  /// label, then the card border and half a row.
+  static double _agendaWindowListOffset() {
+    final QuickMenuBarLayout layout = user.quickMenuBarLayout;
+    double pointer = 96; // AgendaHeader: 60 picture + 36 week strip.
+    if (!layout.quickActionsAtBottom && layout.hasContentAtTop) pointer += 27; // TopBar and its padding.
+    if (layout.pinnedTrayAtTop && layout.quickActionsAtBottom) pointer += user.expandedTaskbar ? 32 : 27;
+    pointer += 12 + (Design.baseFontSize + 2) * 1.25; // "Windows" label.
+    pointer += 1 + 14;
+    // The popup anchor already sits 30 px above the pointer.
+    return pointer - 30;
   }
 
   static void setMaxSizeForHwnd(int hwnd, int maxWidth, int maxHeight) {
@@ -1016,6 +1038,22 @@ class Win32 {
   static Future<void> forceRedraw() async {
     try {
       await _nativeWindowChannel.invokeMethod<void>('forceRedraw');
+    } catch (_) {}
+  }
+
+  /// Gets a view out of the state where input still works but nothing
+  /// repaints, without moving or resizing the window.
+  ///
+  /// That state comes from the engine's resize handshake. A resize whose
+  /// frame arrives after the engine's 100 ms timeout, followed quickly by a
+  /// resize back, leaves the engine discarding every frame. [forceRedraw]
+  /// can't help there. Natively this resizes only the Flutter child view by
+  /// 1 px and back (the window clips it), which is the part of a real window
+  /// resize that clears the state. The runner also does this by itself after
+  /// any slow resize. See `FlutterWindow::RefreshRenderSurface`.
+  static Future<void> refreshSurface() async {
+    try {
+      await _nativeWindowChannel.invokeMethod<void>('refreshSurface');
     } catch (_) {}
   }
 

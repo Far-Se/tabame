@@ -6,6 +6,12 @@ import '../../pages/launcher/widgets/satin_surface.dart';
 import '../../pages/launcher/widgets/ukiyoe_surface.dart';
 import '../../pages/quickmenu_designs/lamp_surface.dart';
 import '../../pages/quickmenu_designs/void_surface.dart';
+import '../../pages/launcher/widgets/sprite_surface.dart';
+import '../../pages/launcher/widgets/frontier_surface.dart';
+import '../../pages/launcher/widgets/rewind_surface.dart';
+import '../../pages/launcher/widgets/agenda_surface.dart';
+import '../../pages/launcher/widgets/folio_surface.dart';
+import '../../pages/launcher/widgets/umbra_surface.dart';
 // ignore_for_file: unused_import, unused_element
 
 import 'dart:async';
@@ -1136,6 +1142,97 @@ class QuickMenuModalFrame extends StatelessWidget {
               ground: bg,
               dark: isDark,
               wash: intensity,
+              child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      QuickMenuDesigns.sprite => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: SpriteInks.resolve(ground: bg, text: text, accent: accent).ink,
+              width: spriteOutline,
+            ),
+          ),
+          underlays: <Widget>[
+            SpriteSurface(
+              inks: SpriteInks.resolve(ground: bg, text: text, accent: accent),
+              child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      QuickMenuDesigns.frontier => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: text, width: 1.5),
+          ),
+          underlays: <Widget>[
+            FrontierMap(
+              inks: FrontierInks.resolve(ground: bg, text: text, accent: accent),
+              child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      QuickMenuDesigns.rewind => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: RewindInks.resolve(ground: bg, text: text, accent: accent).border),
+          ),
+          // The screen sits under the popup and the glass over it.
+          underlays: <Widget>[
+            RewindScreen(
+              inks: RewindInks.resolve(ground: bg, text: text, accent: accent),
+              radius: r,
+              glass: false,
+              child: const SizedBox.expand(),
+            ),
+          ],
+          overlays: <Widget>[
+            RewindScreen(
+              inks: RewindInks.resolve(ground: bg, text: text, accent: accent),
+              radius: r,
+              paintGround: false,
+              screen: false,
+              child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      QuickMenuDesigns.agenda => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: AgendaInks.resolve(ground: bg, text: text, accent: accent).border),
+          ),
+          underlays: <Widget>[
+            AgendaGlass(
+              inks: AgendaInks.resolve(ground: bg, text: text, accent: accent),
+              child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      // A sidebar popover: the same glass, with the dot field kept low so
+      // dense popup content stays on a quiet ground.
+      QuickMenuDesigns.folio => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: FolioInks.resolve(ground: bg, text: text, accent: accent).edge),
+          ),
+          underlays: <Widget>[
+            FolioGlass(
+              inks: FolioInks.resolve(ground: bg, text: text, accent: accent),
+              halftoneReach: 0.45,
+              child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      QuickMenuDesigns.umbra => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: UmbraInks.resolve(ground: bg, text: text, accent: accent).cardEdge),
+          ),
+          underlays: <Widget>[
+            UmbraSpace(
+              inks: UmbraInks.resolve(ground: bg, text: text, accent: accent),
+              beamLength: 0.6,
               child: const SizedBox.expand(),
             ),
           ],

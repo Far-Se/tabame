@@ -24,7 +24,13 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.ukiyoe ||
         _design == LauncherDesign.thermal ||
         _design == LauncherDesign.groundGlass ||
-        _design == LauncherDesign.lodestone) {
+        _design == LauncherDesign.lodestone ||
+        _design == LauncherDesign.sprite ||
+        _design == LauncherDesign.frontier ||
+        _design == LauncherDesign.rewind ||
+        _design == LauncherDesign.agenda ||
+        _design == LauncherDesign.folio ||
+        _design == LauncherDesign.umbra) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -156,7 +162,13 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.ukiyoe ||
         _design == LauncherDesign.thermal ||
         _design == LauncherDesign.groundGlass ||
-        _design == LauncherDesign.lodestone) {
+        _design == LauncherDesign.lodestone ||
+        _design == LauncherDesign.sprite ||
+        _design == LauncherDesign.frontier ||
+        _design == LauncherDesign.rewind ||
+        _design == LauncherDesign.agenda ||
+        _design == LauncherDesign.folio ||
+        _design == LauncherDesign.umbra) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -244,7 +256,13 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.ukiyoe ||
         _design == LauncherDesign.thermal ||
         _design == LauncherDesign.groundGlass ||
-        _design == LauncherDesign.lodestone) {
+        _design == LauncherDesign.lodestone ||
+        _design == LauncherDesign.sprite ||
+        _design == LauncherDesign.frontier ||
+        _design == LauncherDesign.rewind ||
+        _design == LauncherDesign.agenda ||
+        _design == LauncherDesign.folio ||
+        _design == LauncherDesign.umbra) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -328,7 +346,13 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.ukiyoe ||
         _design == LauncherDesign.thermal ||
         _design == LauncherDesign.groundGlass ||
-        _design == LauncherDesign.lodestone) {
+        _design == LauncherDesign.lodestone ||
+        _design == LauncherDesign.sprite ||
+        _design == LauncherDesign.frontier ||
+        _design == LauncherDesign.rewind ||
+        _design == LauncherDesign.agenda ||
+        _design == LauncherDesign.folio ||
+        _design == LauncherDesign.umbra) {
       final Widget icon = result.coverPath != null
           ? ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -445,7 +469,13 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.ukiyoe ||
         _design == LauncherDesign.thermal ||
         _design == LauncherDesign.groundGlass ||
-        _design == LauncherDesign.lodestone) {
+        _design == LauncherDesign.lodestone ||
+        _design == LauncherDesign.sprite ||
+        _design == LauncherDesign.frontier ||
+        _design == LauncherDesign.rewind ||
+        _design == LauncherDesign.agenda ||
+        _design == LauncherDesign.folio ||
+        _design == LauncherDesign.umbra) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -529,7 +559,13 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.ukiyoe ||
         _design == LauncherDesign.thermal ||
         _design == LauncherDesign.groundGlass ||
-        _design == LauncherDesign.lodestone) {
+        _design == LauncherDesign.lodestone ||
+        _design == LauncherDesign.sprite ||
+        _design == LauncherDesign.frontier ||
+        _design == LauncherDesign.rewind ||
+        _design == LauncherDesign.agenda ||
+        _design == LauncherDesign.folio ||
+        _design == LauncherDesign.umbra) {
       final Widget resultRow = LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,

@@ -242,11 +242,9 @@ class QuickMenuFunctions {
         if (type == QuickMenuPage.quickMenu) {
           triggerQuickAction("action:refreshTaskbar");
         }
-        final Size value = await windowManager.getSize();
-        // await windowManager.setSize(Size(value.width + 2, value.height + 2));
-        await windowManager.setSize(Size(value.width, value.height + 2));
-        await Future<void>.delayed(const Duration(milliseconds: 30));
-        await windowManager.setSize(value);
+        // A grow-then-shrink-back of the real window can itself leave the
+        // engine discarding frames when the first frame is late; this can't.
+        await Win32.refreshSurface();
 
         if (forceReposition) {
           if (center) {

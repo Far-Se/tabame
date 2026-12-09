@@ -90,6 +90,10 @@ flutter:
     - resources/shaders/ground_glass.frag
     - resources/shaders/lamp.frag
     - resources/shaders/lodestone.frag
+    - resources/shaders/sprite.frag
+    - resources/shaders/frontier.frag
+    - resources/shaders/rewind.frag
+    - resources/shaders/agenda.frag
 
   assets:
     - CHANGELOG.md

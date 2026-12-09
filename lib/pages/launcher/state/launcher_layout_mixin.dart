@@ -112,6 +112,27 @@ mixin _LauncherLayoutMixin on _LauncherStateMembersMixin {
           child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
           resultCount: resultCount,
         ),
+      LauncherDesign.sprite => SpriteLauncherFrame(child: buildBody(), resultCount: resultCount),
+      LauncherDesign.rewind => RewindLauncherFrame(child: buildBody(), resultCount: resultCount),
+      LauncherDesign.agenda => AgendaLauncherFrame(
+          searchChild: searchContent,
+          child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
+        ),
+      LauncherDesign.folio => FolioLauncherFrame(
+          searchChild: searchContent,
+          child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
+          resultCount: resultCount,
+        ),
+      LauncherDesign.umbra => UmbraLauncherFrame(
+          searchChild: searchContent,
+          child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
+          resultCount: resultCount,
+        ),
+      LauncherDesign.frontier => FrontierLauncherFrame(
+          searchChild: searchContent,
+          child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
+          resultCount: resultCount,
+        ),
       LauncherDesign.toon => ToonLauncherFrame(child: buildBody(), resultCount: resultCount),
       LauncherDesign.transit => TransitLauncherFrame(child: buildBody(), resultCount: resultCount),
       LauncherDesign.tui => TuiLauncherFrame(child: buildBody(), resultCount: resultCount),

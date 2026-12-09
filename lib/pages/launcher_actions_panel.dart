@@ -352,7 +352,13 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
                                 color: tokens.design == LauncherDesign.thermal ||
                                         tokens.design == LauncherDesign.satin ||
                                         tokens.design == LauncherDesign.groundGlass ||
-                                        tokens.design == LauncherDesign.lodestone
+                                        tokens.design == LauncherDesign.lodestone ||
+                                        tokens.design == LauncherDesign.sprite ||
+                                        tokens.design == LauncherDesign.frontier ||
+                                        tokens.design == LauncherDesign.rewind ||
+                                        tokens.design == LauncherDesign.agenda ||
+                                        tokens.design == LauncherDesign.folio ||
+                                        tokens.design == LauncherDesign.umbra
                                     ? tokens.dim
                                     : tokens.onSurface.withAlpha(70),
                               ),

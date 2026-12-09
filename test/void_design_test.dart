@@ -7,8 +7,8 @@ import 'package:tabame/pages/quickmenu_designs/void_surface.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('appends Void so saved QuickMenu indexes stay put', () {
-    expect(QuickMenuDesigns.values.last, QuickMenuDesigns.voidDesign);
+  test('keeps Void at its saved QuickMenu index', () {
+    expect(QuickMenuDesigns.voidDesign.index, 46);
     expect(QuickMenuDesigns.voidDesign.displayName, 'Void');
   });
 

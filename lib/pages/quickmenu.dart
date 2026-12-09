@@ -411,9 +411,27 @@ class QuickMenuState extends State<QuickMenu> with WindowListener, QuickMenuTrig
   }
 
   DateTime lastTimeShown = DateTime.now();
+  Timer? fixTheDrawBug;
+  int fixTheDrawBugTicks = 0;
   Future<void> _onQuickMenuToggled(bool visible, QuickMenuPage type) async {
     if (visible && type == QuickMenuPage.quickMenu && user.libreStats) {
       unawaited(LibreStatsService.instance.refresh());
+    }
+    if (visible == false) {
+      fixTheDrawBug?.cancel();
+      fixTheDrawBugTicks = 0;
+    }
+    if (type == QuickMenuPage.quickMenu) {
+      fixTheDrawBug?.cancel();
+      fixTheDrawBug = Timer.periodic(const Duration(milliseconds: 500), (_) {
+        if (fixTheDrawBugTicks > 7) {
+          fixTheDrawBugTicks = 0;
+          fixTheDrawBug?.cancel();
+          return;
+        }
+        fixTheDrawBugTicks++;
+        WinUtils.fixDrawBug();
+      });
     }
     user.launcherSearchText = "";
     Globals.clearQuickMenuSearchInput();

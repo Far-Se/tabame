@@ -26,6 +26,8 @@ import '../../models/win32/win32.dart';
 import '../../models/win32/win_utils.dart';
 import '../../models/win32/window.dart';
 import '../../models/window_watcher.dart';
+import '../../pages/launcher/widgets/folio_surface.dart';
+import '../../pages/launcher/widgets/umbra_surface.dart';
 import '../itzy/quickmenu/button_music_player.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/design_preview.dart';
@@ -569,6 +571,14 @@ class _TaskBarItemState extends State<TaskBarItem> {
   bool get _terminalStyle => user.quickMenuDesign == QuickMenuDesigns.terminal2.index;
   bool get _tuiStyle => user.quickMenuDesign == QuickMenuDesigns.tui.index;
 
+  /// Folio files windows like browser tabs: a neutral pill marks the
+  /// selected one, which keeps its close button showing.
+  bool get _folioStyle => user.quickMenuDesign == QuickMenuDesigns.folio.index;
+
+  /// Umbra marks the selected window like a sidebar's current page: a raised
+  /// pill, an ember mark beside it and a chevron.
+  bool get _umbraStyle => user.quickMenuDesign == QuickMenuDesigns.umbra.index;
+
   // bool get _isDark => userSettings.themeTypeMode == ThemeType.dark;
 
   @override
@@ -578,6 +588,10 @@ class _TaskBarItemState extends State<TaskBarItem> {
     final bool isHovered = _isHovered;
     final bool expanded = user.expandedTaskbar;
     final double height = (expanded ? Caches.expandedHeight : kTaskBarItemHeight);
+    final FolioInks? folio =
+        _folioStyle ? FolioInks.resolve(ground: Design.background, text: Design.text, accent: Design.accent) : null;
+    final UmbraInks? umbra =
+        _umbraStyle ? UmbraInks.resolve(ground: Design.background, text: Design.text, accent: Design.accent) : null;
 
     if (user.taskManagerStats && widget.window.process.exe.toLowerCase() == "taskmgr.exe") {
       return const SizedBox.shrink();
@@ -591,43 +605,92 @@ class _TaskBarItemState extends State<TaskBarItem> {
         setState(() => _isHovered = false);
         widget.onHover?.call(null);
       },
-      child: AnimatedContainer(
-        duration: _tuiStyle ? Duration.zero : const Duration(milliseconds: 150),
-        curve: Curves.easeOutCubic,
-        height: height,
-        margin: _terminalStyle || _tuiStyle
-            ? EdgeInsets.zero
-            : EdgeInsets.symmetric(horizontal: 4, vertical: expanded ? 2 : 1),
-        decoration: BoxDecoration(
-          color: _tuiStyle && (isSelected || isHovered)
-              ? QuickMenuTuiTheme.foreground
-              : isSelected
-                  ? accent.withAlpha(_terminalStyle ? 58 : (expanded ? 60 : 45))
-                  : isHovered
-                      ? accent.withAlpha(_terminalStyle ? 24 : (expanded ? 40 : 20))
-                      : Colors.transparent,
-          borderRadius: _terminalStyle || _tuiStyle ? BorderRadius.zero : BorderRadius.circular(expanded ? 8 : 9),
-          border: _tuiStyle
-              ? null
-              : _terminalStyle
-                  ? Border(
-                      bottom: BorderSide(
-                        color: isSelected ? accent.withAlpha(110) : Design.text.withAlpha(20),
-                      ),
-                    )
-                  : Border.all(
-                      color: (isSelected && !expanded) ? accent.withAlpha(100) : Colors.transparent,
-                      width: 1,
-                    ),
+      child: _withUmbraMark(
+        umbra,
+        AnimatedContainer(
+          duration: _tuiStyle ? Duration.zero : const Duration(milliseconds: 150),
+          curve: Curves.easeOutCubic,
+          height: height,
+          margin: _terminalStyle || _tuiStyle
+              ? EdgeInsets.zero
+              : umbra != null
+                  // Room on the left for the ember mark.
+                  ? EdgeInsets.fromLTRB(10, expanded ? 2 : 1, 4, expanded ? 2 : 1)
+                  : EdgeInsets.symmetric(horizontal: 4, vertical: expanded ? 2 : 1),
+          decoration: BoxDecoration(
+            color: folio != null
+                ? (isSelected
+                    ? folio.pill
+                    : isHovered
+                        ? folio.hover
+                        : Colors.transparent)
+                : umbra != null
+                    ? (isSelected
+                        ? umbra.pill
+                        : isHovered
+                            ? umbra.hover
+                            : Colors.transparent)
+                    : _tuiStyle && (isSelected || isHovered)
+                        ? QuickMenuTuiTheme.foreground
+                        : isSelected
+                            ? accent.withAlpha(_terminalStyle ? 58 : (expanded ? 60 : 45))
+                            : isHovered
+                                ? accent.withAlpha(_terminalStyle ? 24 : (expanded ? 40 : 20))
+                                : Colors.transparent,
+            borderRadius: _terminalStyle || _tuiStyle
+                ? BorderRadius.zero
+                : BorderRadius.circular(folio != null ? 7 : (expanded ? 8 : 9)),
+            boxShadow: !isSelected
+                ? null
+                : folio != null
+                    ? folio.pillShadow
+                    : umbra?.pillShadow,
+            border: _tuiStyle || folio != null
+                ? null
+                : umbra != null
+                    ? Border.all(color: isSelected ? umbra.pillEdge : Colors.transparent)
+                    : _terminalStyle
+                        ? Border(
+                            bottom: BorderSide(
+                              color: isSelected ? accent.withAlpha(110) : Design.text.withAlpha(20),
+                            ),
+                          )
+                        : Border.all(
+                            color: (isSelected && !expanded) ? accent.withAlpha(100) : Colors.transparent,
+                            width: 1,
+                          ),
+          ),
+          child: _tuiStyle
+              ? _buildTuiContent()
+              : expanded
+                  ? _buildExpandedContent()
+                  : _buildMainContent(),
         ),
-        child: _tuiStyle
-            ? _buildTuiContent()
-            : expanded
-                ? _buildExpandedContent()
-                : _buildMainContent(),
       ),
     );
   }
+
+  /// Puts Umbra's ember mark beside the selected row, outside its pill.
+  Widget _withUmbraMark(UmbraInks? umbra, Widget row) {
+    if (umbra == null) return row;
+    // The Stack stays in place either way, so the pill animates instead of
+    // the row being rebuilt when the selection moves.
+    return Stack(children: <Widget>[
+      row,
+      if (widget.isSelected)
+        Positioned(
+          left: 3,
+          top: 0,
+          bottom: 0,
+          child: Center(child: UmbraEmberBar(color: umbra.accent, height: 14)),
+        ),
+    ]);
+  }
+
+  Widget _buildUmbraChevron() => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Icon(Icons.chevron_right_rounded, size: 16, color: Design.text.withAlpha(150)),
+      );
 
   Widget _buildExpandedContent() {
     final bool hasMediaControls = Boxes.mediaControls.contains(widget.window.process.exe);
@@ -699,7 +762,10 @@ class _TaskBarItemState extends State<TaskBarItem> {
                 _buildMediaButton()
               ],
               _buildCloseButton(),
-            ],
+            ] else if (_folioStyle && widget.isSelected)
+              _buildCloseButton()
+            else if (_umbraStyle && widget.isSelected)
+              _buildUmbraChevron(),
           ],
         ),
       ),
@@ -885,7 +951,10 @@ class _TaskBarItemState extends State<TaskBarItem> {
               if (user.mediaControlForApp && (hasMediaControls || isAudioSource)) _buildMediaButton(),
               if (isAudioSource) _buildVolumeButton(),
               _buildCloseButton(),
-            ],
+            ] else if (_folioStyle && widget.isSelected)
+              _buildCloseButton()
+            else if (_umbraStyle && widget.isSelected)
+              _buildUmbraChevron(),
           ],
         ),
       ),
@@ -936,7 +1005,8 @@ class _TaskBarItemState extends State<TaskBarItem> {
         child: SizedBox(
           width: kMediaButtonWidth,
           height: kTaskBarItemHeight,
-          child: Icon(Icons.close_rounded, size: 16, color: accent.withAlpha(160)),
+          child: Icon(Icons.close_rounded,
+              size: 16, color: _folioStyle || _umbraStyle ? Design.text.withAlpha(170) : accent.withAlpha(160)),
         ),
       ),
     );

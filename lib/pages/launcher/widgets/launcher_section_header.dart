@@ -92,6 +92,103 @@ class _LauncherSectionHeader extends StatelessWidget {
             ),
           ]),
         );
+      case LauncherDesign.sprite:
+        final SpriteInks inks = SpriteTokens.inks;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+          child: Row(children: <Widget>[
+            // An ink tag pinned to the board, trailed by a dotted accent rule.
+            Flexible(
+              child: SpriteTag(
+                label: label.toUpperCase(),
+                fill: inks.ink,
+                style: SpriteTokens.label(color: inks.onInk),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: SpriteDivider(color: accent.withValues(alpha: 0.6))),
+          ]),
+        );
+      case LauncherDesign.frontier:
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(children: <Widget>[
+            // A region name in spaced map caps, then its territory boundary.
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: FrontierTokens.label(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: FrontierBoundary(color: accent.withValues(alpha: 0.55))),
+          ]),
+        );
+      case LauncherDesign.rewind:
+        final RewindInks inks = RewindTokens.inks;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(children: <Widget>[
+            SizedBox(width: 14, height: 8, child: RewindStripes(colors: inks.stripes, band: 2)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: RewindTokens.label(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: RewindFadeLine(color: accent.withValues(alpha: 0.4))),
+          ]),
+        );
+      case LauncherDesign.umbra:
+        // Spaced capitals, like "RECENT ACTIVITY".
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 16, 5),
+          child: Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: UmbraTokens.caps(),
+          ),
+        );
+      case LauncherDesign.folio:
+        // A sidebar section, like "Chats": sentence case, then a hairline.
+        final FolioInks inks = FolioTokens.inks;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+          child: Row(children: <Widget>[
+            Flexible(
+              child: Text(
+                folioSentenceCase(label),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: FolioTokens.font(size: Design.baseFontSize, color: inks.dim, weight: FontWeight.w500),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: SizedBox(height: 1, child: ColoredBox(color: inks.hairline))),
+          ]),
+        );
+      case LauncherDesign.agenda:
+        // Sentence case, like "Up next" in a calendar.
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+          child: Text(
+            agendaSentenceCase(label),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AgendaTokens.font(
+              size: Design.baseFontSize + 1,
+              weight: FontWeight.w600,
+              color: AgendaTokens.foreground.withValues(alpha: 0.85),
+            ),
+          ),
+        );
       case LauncherDesign.capillary:
         final CapillaryTokens capillary = CapillaryTokens.of(context);
         return Padding(

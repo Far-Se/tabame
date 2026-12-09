@@ -877,7 +877,8 @@ class LauncherState extends State<Launcher>
     final bool isTui = _design == LauncherDesign.tui;
     final bool isTerminal2 = _design == LauncherDesign.terminal2;
     final bool isRetro = _design == LauncherDesign.retro;
-    final bool usesBlockCursor = isTerminal2 || isOmarchy || isTui || isRetro;
+    // Sprite types its query like a game's name-entry screen.
+    final bool usesBlockCursor = isTerminal2 || isOmarchy || isTui || isRetro || _design == LauncherDesign.sprite;
     final bool isSwitchboard = _design == LauncherDesign.switchboard;
     final bool isRelay = _design == LauncherDesign.relay;
     final Color accent = palette.accent;
@@ -947,6 +948,12 @@ class LauncherState extends State<Launcher>
               LauncherDesign.thermal => ThermalTokens.dim,
               LauncherDesign.groundGlass => GroundGlassTokens.dim,
               LauncherDesign.lodestone => LodestoneTokens.dim,
+              LauncherDesign.sprite => SpriteTokens.dim,
+              LauncherDesign.frontier => FrontierTokens.dim,
+              LauncherDesign.rewind => RewindTokens.dim,
+              LauncherDesign.agenda => AgendaTokens.inks.hint,
+              LauncherDesign.folio => FolioTokens.inks.faint,
+              LauncherDesign.umbra => UmbraTokens.inks.faint,
               LauncherDesign.capillary => CapillaryTokens.resolve(isDark).dim,
               LauncherDesign.omarchy => OmarchyTokens.dim,
               LauncherDesign.newCast => RaycastTokens.muted(isDark),

@@ -12,6 +12,12 @@ import '../widgets/capillary_surface.dart';
 import '../widgets/thermal_surface.dart';
 import '../widgets/ground_glass_surface.dart';
 import '../widgets/lodestone_surface.dart';
+import '../widgets/agenda_surface.dart';
+import '../widgets/folio_surface.dart';
+import '../widgets/umbra_surface.dart';
+import '../widgets/frontier_surface.dart';
+import '../widgets/rewind_surface.dart';
+import '../widgets/sprite_surface.dart';
 import '../widgets/radiant_surface.dart';
 import '../widgets/ukiyoe_surface.dart';
 import '../widgets/liquid_metal_surface.dart';
@@ -50,6 +56,12 @@ part 'designs/terminal2_result_row.dart';
 part 'designs/thermal_result_row.dart';
 part 'designs/ground_glass_result_row.dart';
 part 'designs/lodestone_result_row.dart';
+part 'designs/sprite_result_row.dart';
+part 'designs/frontier_result_row.dart';
+part 'designs/rewind_result_row.dart';
+part 'designs/agenda_result_row.dart';
+part 'designs/folio_result_row.dart';
+part 'designs/umbra_result_row.dart';
 part 'designs/satin_result_row.dart';
 part 'designs/toon_result_row.dart';
 part 'designs/transit_result_row.dart';
@@ -128,6 +140,12 @@ class LauncherResultRow extends StatelessWidget {
       LauncherDesign.thermal => _buildThermal(context),
       LauncherDesign.groundGlass => _buildGroundGlass(context),
       LauncherDesign.lodestone => _buildLodestone(context),
+      LauncherDesign.sprite => _buildSprite(context),
+      LauncherDesign.frontier => _buildFrontier(context),
+      LauncherDesign.rewind => _buildRewind(context),
+      LauncherDesign.agenda => _buildAgenda(context),
+      LauncherDesign.folio => _buildFolio(context),
+      LauncherDesign.umbra => _buildUmbra(context),
       LauncherDesign.capillary => _buildCapillary(context),
       LauncherDesign.liquidMetal => _buildLiquidMetal(context),
       LauncherDesign.opticalGlass => _buildOpticalGlass(context),

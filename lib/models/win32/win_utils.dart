@@ -14,7 +14,6 @@ import 'package:http/http.dart' as http;
 import '../../platform/windows/tabamewin32_api.dart';
 import '../../platform/windows/startup_manager.dart';
 import '../../platform/windows/win32_api.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../classes/boxes.dart';
 import '../globals.dart';
@@ -1792,14 +1791,12 @@ class WinUtils {
   static Future<void> fixDrawBug({Duration delay = const Duration(milliseconds: 100)}) async {
     final Completer<void> frameComplete = Completer<void>();
     WidgetsBinding.instance.addPostFrameCallback((_) => frameComplete.complete());
+    WidgetsBinding.instance.ensureVisualUpdate();
     await frameComplete.future;
 
     await Future<void>.delayed(delay);
-    final Size value = await windowManager.getSize();
-    await windowManager.setSize(Size(value.width, value.height + 1));
-    // await windowManager.setSize(Size(value.width + 1, value.height + 1));
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    await windowManager.setSize(Size(value.width, value.height));
+    // Resizes only the Flutter view natively; the window itself doesn't move.
+    await Win32.refreshSurface();
   }
 
   static void enableClickThrough(int hwnd) {

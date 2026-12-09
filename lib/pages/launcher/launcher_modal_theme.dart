@@ -12,6 +12,12 @@ import 'widgets/capillary_surface.dart';
 import 'widgets/thermal_surface.dart';
 import 'widgets/ground_glass_surface.dart';
 import 'widgets/lodestone_surface.dart';
+import 'widgets/agenda_surface.dart';
+import 'widgets/folio_surface.dart';
+import 'widgets/umbra_surface.dart';
+import 'widgets/frontier_surface.dart';
+import 'widgets/rewind_surface.dart';
+import 'widgets/sprite_surface.dart';
 import 'widgets/satin_surface.dart';
 import 'widgets/ukiyoe_surface.dart';
 import 'widgets/liquid_metal_surface.dart';
@@ -120,6 +126,42 @@ class LauncherModalTokens {
           spacing: letterSpacing ?? 0,
         ).copyWith(height: height),
       LauncherDesign.lodestone => LodestoneTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.sprite => SpriteTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.agenda => AgendaTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.folio => FolioTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.umbra => UmbraTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.rewind => RewindTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.frontier => FrontierTokens.font(
           size: fontSize ?? 14,
           color: color ?? onSurface,
           weight: fontWeight ?? FontWeight.w500,
@@ -303,6 +345,41 @@ class LauncherModalFrame extends StatelessWidget {
       ));
     }
 
+    if (design == LauncherDesign.sprite) {
+      // The outer decoration fills the ground; the field adds its marks.
+      core = SpriteSurface(inks: SpriteTokens.inks, paintGround: false, child: core);
+    }
+
+    if (design == LauncherDesign.frontier) {
+      // The outer decoration fills the paper; the sheet adds the map.
+      core = FrontierMap(inks: FrontierTokens.inks, paintGround: false, child: core);
+    }
+
+    if (design == LauncherDesign.rewind) {
+      // The outer decoration fills the screen; the passes add dusk and glass.
+      core = RewindScreen(inks: RewindTokens.inks, paintGround: false, radius: tokens.frameRadius, child: core);
+    }
+
+    if (design == LauncherDesign.umbra) {
+      // The outer decoration fills the ground; the space adds stars and a
+      // shorter shaft of light.
+      core = UmbraSpace(inks: UmbraTokens.inks, paintGround: false, beamLength: 0.6, child: core);
+    }
+
+    if (design == LauncherDesign.folio) {
+      // The outer decoration fills the ground; the glass adds lift and a low
+      // dot field, kept short so dialog content stays on a quiet ground.
+      core = FolioGlass(inks: FolioTokens.inks, paintGround: false, halftoneReach: 0.45, child: core);
+    }
+
+    if (design == LauncherDesign.agenda) {
+      core = AgendaGlass(
+        inks: AgendaTokens.inks,
+        groundAlpha: Design.glassEnabled ? Design.glassOpacity : 1,
+        child: core,
+      );
+    }
+
     if (design == LauncherDesign.retro) {
       core = RetroSurface(
         background: tokens.surface,
@@ -368,6 +445,12 @@ class LauncherModalFrame extends StatelessWidget {
       LauncherDesign.thermal => Colors.transparent,
       LauncherDesign.groundGlass => Colors.transparent,
       LauncherDesign.lodestone => Colors.transparent,
+      LauncherDesign.sprite => Colors.transparent,
+      LauncherDesign.frontier => Colors.transparent,
+      LauncherDesign.rewind => Colors.transparent,
+      LauncherDesign.agenda => Colors.transparent,
+      LauncherDesign.folio => Colors.transparent,
+      LauncherDesign.umbra => Colors.transparent,
       LauncherDesign.capillary => Colors.transparent,
       LauncherDesign.opticalGlass => Colors.transparent,
       LauncherDesign.liquidMetal => Colors.transparent,
@@ -733,6 +816,40 @@ class LauncherModalHeader extends StatelessWidget {
           color: LodestoneTokens.selection,
           borderRadius: BorderRadius.circular(tokens.controlRadius),
           border: Border.all(color: accent.withValues(alpha: 0.5)),
+        ).withLauncherCorners(),
+      // The current item's raised pill, edged in the ember.
+      LauncherDesign.umbra => BoxDecoration(
+          color: Color.alphaBlend(UmbraTokens.inks.pill, tokens.surface),
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: accent.withValues(alpha: 0.55)),
+          boxShadow: UmbraTokens.inks.pillShadow,
+        ).withLauncherCorners(),
+      // The selected tab's pill, outlined in the accent like a focused folder.
+      LauncherDesign.folio => BoxDecoration(
+          color: Color.alphaBlend(FolioTokens.inks.focusFill, tokens.surface),
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: FolioTokens.inks.focusEdge),
+        ).withLauncherCorners(),
+      LauncherDesign.agenda => BoxDecoration(
+          gradient: AgendaTokens.inks.cardFill(selected: true),
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: accent.withValues(alpha: 0.4)),
+        ).withLauncherCorners(),
+      LauncherDesign.rewind => BoxDecoration(
+          color: RewindTokens.selection,
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
+        ).withLauncherCorners(),
+      LauncherDesign.frontier => BoxDecoration(
+          color: FrontierTokens.selection,
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: accent.withValues(alpha: 0.6)),
+        ).withLauncherCorners(),
+      LauncherDesign.sprite => BoxDecoration(
+          color: SpriteTokens.selection,
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: SpriteTokens.inks.ink, width: 2),
+          boxShadow: <BoxShadow>[BoxShadow(color: SpriteTokens.inks.drop, offset: const Offset(3, 3))],
         ).withLauncherCorners(),
       _ => BoxDecoration(
           color: accent.withAlpha(28),

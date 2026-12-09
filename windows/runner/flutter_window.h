@@ -27,6 +27,17 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  // Makes the engine rebuild its render surface without moving or resizing
+  // the host window. See the comment above kEngineResizeTimeout.
+  void RefreshRenderSurface();
+  void ScheduleRenderSurfaceRefresh(UINT delay_ms);
+  // Resizes only the Flutter child view. Returns true if the engine presented
+  // a frame at the new size before its resize timeout.
+  bool ResizeFlutterView(int width, int height);
+
+  bool refreshing_surface_ = false;
+  int surface_refresh_attempts_ = 0;
+
   // The project to run.
   flutter::DartProject project_;
   bool initially_hidden_ = false;
@@ -35,9 +46,9 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<GlassBackdrop> glass_backdrop_;
 
-  // Channel used by Dart to request a forced repaint, e.g. after the window
-  // is shown again following a hide where DWM may have discarded the
-  // layered surface (see QuickMenuFunctions.toggleQuickMenu in Dart).
+  // Channel used by Dart to request a forced repaint ("forceRedraw") or a
+  // render surface refresh that unsticks a view that stopped repainting
+  // ("refreshSurface", see Win32.refreshSurface in Dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       native_window_channel_;
 
