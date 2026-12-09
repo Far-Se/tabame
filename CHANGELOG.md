@@ -1,15 +1,29 @@
+# v2.3.0
+
+## New Features
+
+- Added `Umbra`, `Folio`, `Agenda`, `Rewind`, `Frontier`, and `Sprite` designs for QuickMenu and Launcher.
+- Added `Ground Glass` and `Lodestone` Launcher designs and `Lamp` and `Void` QuickMenu designs.
+- Added the `Reminders` Launcher plugin. Set reminders using phrases like `tomorrow 10AM` and hear the message read aloud when it’s due.
+- Added the `Weather Board` and `Weather Forecast` Launcher plugins with hourly and seven-day forecasts.
+- Added Quick Actions for tracking Antigravity, Cursor, Grok, and OpenCode Go usage, and expanded Claude and Codex usage tracking.
+
+## Improvements
+
+- Add Launcher results to QuickLaunch groups directly from the actions panel, with easier navigation and reordering. Empty QuickLaunch buttons are hidden.
+- Enable disabled Quick Action buttons from their Launcher results.
+- Find Launcher plugins by partial name or keyword, with matches at the beginning ranked first.
+
+## Fixes
+
+- Fixed dropped frames when opening QuickMenu on Windows by refreshing the render surface without resizing the window.
+- Fixed certificate verification for weather plugin requests.
+- Fixed currency conversion by updating the exchange-rate source and adding a fallback host.
+
 # v2.2.0 - 21 Oct 2026
 
 ## New Features
 
-- Added the `Umbra` QuickMenu and Launcher design.
-- Added the `Folio` QuickMenu and Launcher design.
-- Added the `Agenda` QuickMenu and Launcher design.
-- Added the `Rewind` QuickMenu and Launcher design.
-- Added the `Frontier` QuickMenu and Launcher design.
-- Added the `Sprite` QuickMenu and Launcher design.
-- Added the `Void` QuickMenu design.
-- Added the `Lamp` QuickMenu design.
 - Added QuickLaunch buttons.
 - Added `Browser Media` QuickAction button.
 - Added Hotkeys Export.
