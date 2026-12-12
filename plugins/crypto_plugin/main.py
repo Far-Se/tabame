@@ -71,6 +71,7 @@ COMMON_IDS = {
     "aave": "aave", "sui": "sui", "pepe": "pepe", "sand": "the-sandbox",
     "mana": "decentraland", "ldo": "lido-dao", "inj": "injective-protocol",
     "tia": "celestia", "wld": "worldcoin-wld", "grt": "the-graph",
+    "xno": "nano", "nano": "nano",
 }
 
 
