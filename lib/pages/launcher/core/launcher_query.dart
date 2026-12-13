@@ -25,6 +25,8 @@ enum LauncherSearchMode {
   spotifyCommand,
   musicPlayer,
   themeSettings,
+  cryptoMarket,
+  stockMarket,
 }
 
 class LauncherQuery {
@@ -54,12 +56,23 @@ class LauncherQuery {
   static final RegExp _dollarAmountPrefixPattern = RegExp(r'^\$\s*\d');
   static final RegExp _hotkeyPrefixPattern = RegExp(r'^\*hk(?:\s|$)', caseSensitive: false);
   static final RegExp _themePrefixPattern = RegExp(r'^\$theme(?:\s|$)', caseSensitive: false);
+  static final RegExp _cryptoPrefixPattern = RegExp(r'^crypto\s', caseSensitive: false);
+  static final RegExp _stockPrefixPattern = RegExp(r'^stocks?\s', caseSensitive: false);
+
+  /// Modes that hand the results area to a built-in workspace instead of a result list.
+  static bool isWorkspace(LauncherSearchMode mode) =>
+      mode == LauncherSearchMode.musicPlayer ||
+      mode == LauncherSearchMode.themeSettings ||
+      mode == LauncherSearchMode.cryptoMarket ||
+      mode == LauncherSearchMode.stockMarket;
 
   static LauncherSearchMode _modeFor(String query) {
     if (query.startsWith('/')) return LauncherSearchMode.actionsOnly;
     if (query.startsWith('!')) return LauncherSearchMode.pluginsOnly;
     if (_themePrefixPattern.hasMatch(query)) return LauncherSearchMode.themeSettings;
     if (query.startsWith('mp ')) return LauncherSearchMode.musicPlayer;
+    if (_cryptoPrefixPattern.hasMatch(query)) return LauncherSearchMode.cryptoMarket;
+    if (_stockPrefixPattern.hasMatch(query)) return LauncherSearchMode.stockMarket;
     if (query == 'sp' || query.startsWith('sp ')) return LauncherSearchMode.spotifyCommand;
     if (query == 'bm' || query.startsWith('bm ')) return LauncherSearchMode.browserMediaOnly;
     if (_mediaCommandPrefixPattern.hasMatch(query)) return LauncherSearchMode.mediaCommand;
@@ -95,6 +108,10 @@ class LauncherQuery {
     if (hotkeyMatch != null) return query.substring(hotkeyMatch.end).trimLeft();
     if (query.startsWith('!')) return query.substring(1).trimLeft();
     if (query.startsWith('mp ')) return query.substring(3).trimLeft();
+    final Match? cryptoMatch = _cryptoPrefixPattern.matchAsPrefix(query);
+    if (cryptoMatch != null) return query.substring(cryptoMatch.end).trimLeft();
+    final Match? stockMatch = _stockPrefixPattern.matchAsPrefix(query);
+    if (stockMatch != null) return query.substring(stockMatch.end).trimLeft();
     if (query == 'sp') return '';
     if (query.startsWith('sp ')) return query.substring(3).trimLeft();
     if (query == 'bm') return '';

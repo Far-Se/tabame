@@ -42,7 +42,7 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
 
     // Built-in workspaces own their prefixes even if a plugin uses the same keyword.
     final LauncherSearchMode builtInMode = LauncherQuery.parse(query).mode;
-    if (builtInMode == LauncherSearchMode.musicPlayer || builtInMode == LauncherSearchMode.themeSettings) {
+    if (LauncherQuery.isWorkspace(builtInMode)) {
       if (_activePlugin != null) _deactivatePlugin();
       _searchDebounce?.cancel();
       _keyRepeatTimer?.cancel();
@@ -182,6 +182,8 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
     switch (searchMode) {
       case LauncherSearchMode.musicPlayer:
       case LauncherSearchMode.themeSettings:
+      case LauncherSearchMode.cryptoMarket:
+      case LauncherSearchMode.stockMarket:
         context.setResults(<LauncherSearchResultItem>[], isSearching: false);
         break;
       case LauncherSearchMode.authenticatorOnly:

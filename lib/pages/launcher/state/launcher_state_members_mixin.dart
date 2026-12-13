@@ -78,6 +78,7 @@ mixin _LauncherStateMembersMixin on State<Launcher> {
   set _canConsumePendingInput(bool value);
   LauncherSearchMode get _searchMode;
   GlobalKey<LauncherMusicPlayerState> get _musicPlayerKey;
+  GlobalKey<LauncherMarketWorkspaceState>? get _marketWorkspaceKey;
   GlobalKey<LauncherThemePanelState> get _themePanelKey;
   set _searchMode(LauncherSearchMode value);
   LauncherPluginHost get _pluginHost;

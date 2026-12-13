@@ -29,6 +29,12 @@ void main() {
         'r report': (LauncherSearchMode.recentOnly, 'report'),
         r'$timer 1 stretch': (LauncherSearchMode.functionCommand, 'timer 1 stretch'),
         'timer 1 stretch': (LauncherSearchMode.timerCommand, '1 stretch'),
+        'crypto btc 1y': (LauncherSearchMode.cryptoMarket, 'btc 1y'),
+        'crypto ': (LauncherSearchMode.cryptoMarket, ''),
+        'stock AAPL': (LauncherSearchMode.stockMarket, 'AAPL'),
+        'stocks nvda': (LauncherSearchMode.stockMarket, 'nvda'),
+        'cryptomator': (LauncherSearchMode.mixed, 'cryptomator'),
+        'stockfish': (LauncherSearchMode.mixed, 'stockfish'),
         'plain': (LauncherSearchMode.mixed, 'plain'),
       };
 

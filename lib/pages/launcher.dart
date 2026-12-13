@@ -77,6 +77,8 @@ import 'launcher/widgets/thermal_surface.dart';
 import 'launcher/widgets/ground_glass_surface.dart';
 import 'launcher/widgets/liquid_metal_surface.dart';
 import 'launcher/music/launcher_music_player.dart';
+import 'launcher/markets/launcher_market_workspace.dart';
+import 'launcher/markets/market_models.dart';
 import 'launcher/theme/launcher_theme_panel.dart';
 
 import 'launcher/launcher_design_builder.dart';
@@ -224,6 +226,8 @@ class LauncherState extends State<Launcher>
   bool _canConsumePendingInput = false;
   LauncherSearchMode _searchMode = LauncherSearchMode.mixed;
   final GlobalKey<LauncherMusicPlayerState> _musicPlayerKey = GlobalKey<LauncherMusicPlayerState>();
+  final GlobalKey<LauncherMarketWorkspaceState> _cryptoMarketKey = GlobalKey<LauncherMarketWorkspaceState>();
+  final GlobalKey<LauncherMarketWorkspaceState> _stockMarketKey = GlobalKey<LauncherMarketWorkspaceState>();
   final GlobalKey<LauncherThemePanelState> _themePanelKey = GlobalKey<LauncherThemePanelState>();
 
   // ── Plugin runtime ─────────────────────────────────────────────────────────
@@ -482,6 +486,18 @@ class LauncherState extends State<Launcher>
       caption: 'Music Player',
       prefix: 'mp ',
       icon: Icons.library_music_rounded,
+    )),
+    const LauncherSearchResultItem.shortcut(LauncherShortcut(
+      label: 'crypto ',
+      caption: 'Crypto Watchlist',
+      prefix: 'crypto ',
+      icon: Icons.currency_bitcoin_rounded,
+    )),
+    const LauncherSearchResultItem.shortcut(LauncherShortcut(
+      label: 'stock ',
+      caption: 'Stock Watchlist',
+      prefix: 'stock ',
+      icon: Icons.candlestick_chart_outlined,
     )),
     const LauncherSearchResultItem.shortcut(LauncherShortcut(
       label: 'ws ',
@@ -905,6 +921,36 @@ class LauncherState extends State<Launcher>
   /// result gets copied to the clipboard.
   static final RegExp _mathAssignmentPrefix = RegExp(r'^[a-zA-Z]\w*\s*=\s*');
 
+  /// The key of the market workspace the current query opens, if any.
+  @override
+  GlobalKey<LauncherMarketWorkspaceState>? get _marketWorkspaceKey => switch (_searchMode) {
+        LauncherSearchMode.cryptoMarket => _cryptoMarketKey,
+        LauncherSearchMode.stockMarket => _stockMarketKey,
+        _ => null,
+      };
+
+  Widget _buildMarketWorkspace() {
+    final bool crypto = _searchMode == LauncherSearchMode.cryptoMarket;
+    final String prefix = crypto ? 'crypto ' : 'stock ';
+    return LauncherMarketWorkspace(
+      key: crypto ? _cryptoMarketKey : _stockMarketKey,
+      kind: crypto ? MarketKind.crypto : MarketKind.stock,
+      query: LauncherQuery.parse(_controller.text).normalized,
+      isVisible: () => QuickMenuFunctions.isQuickMenuVisible && Globals.quickMenuPage == QuickMenuPage.launcher,
+      onSearchRequested: _focusSearch,
+      onClearSearch: () {
+        _controller.value = TextEditingValue(text: prefix, selection: TextSelection.collapsed(offset: prefix.length));
+        _onSearchChanged(_controller.text);
+        _focusSearch();
+      },
+      onExit: () {
+        _controller.clear();
+        _onSearchChanged('');
+        _focusSearch();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData appTheme = Theme.of(context);
@@ -1010,6 +1056,8 @@ class LauncherState extends State<Launcher>
         onSubmitted: (String query) {
           if (_searchMode == LauncherSearchMode.musicPlayer) {
             _musicPlayerKey.currentState?.submit();
+          } else if (_marketWorkspaceKey != null) {
+            _marketWorkspaceKey!.currentState?.submit();
           } else if (_searchMode == LauncherSearchMode.themeSettings) {
             _themePanelKey.currentState?.focusDesigns();
           } else {
@@ -1054,6 +1102,8 @@ class LauncherState extends State<Launcher>
                     },
                   ),
                 )
+              else if (_marketWorkspaceKey != null)
+                Expanded(child: _buildMarketWorkspace())
               else if (_searchMode == LauncherSearchMode.musicPlayer)
                 Expanded(
                   child: LauncherMusicPlayer(
@@ -1354,8 +1404,11 @@ class LauncherState extends State<Launcher>
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (PointerDownEvent event) {
-          if (_searchMode == LauncherSearchMode.musicPlayer && (event.buttons & kBackMouseButton) != 0) {
+          if ((event.buttons & kBackMouseButton) == 0) return;
+          if (_searchMode == LauncherSearchMode.musicPlayer) {
             _musicPlayerKey.currentState?.navigateBack();
+          } else {
+            _marketWorkspaceKey?.currentState?.navigateBack();
           }
         },
         child: GestureDetector(

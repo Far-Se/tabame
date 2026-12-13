@@ -18,6 +18,10 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
     if (_searchMode == LauncherSearchMode.musicPlayer && _activePlugin == null) {
       return _musicPlayerKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
     }
+    final GlobalKey<LauncherMarketWorkspaceState>? marketKey = _marketWorkspaceKey;
+    if (marketKey != null && _activePlugin == null) {
+      return marketKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
+    }
     if (_searchMode == LauncherSearchMode.themeSettings && _activePlugin == null) {
       return _themePanelKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
     }
