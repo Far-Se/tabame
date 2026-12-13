@@ -22,8 +22,34 @@ class TimezonePluginTests(unittest.TestCase):
         self.assertEqual(cairo_time.utcoffset(), timedelta(hours=2))
 
         base, source_name, _, _, _ = plugin.parse_query("3 PM Central Asia Standard Time")
-        self.assertEqual(source_name, "Nur-Sultan (Astana)")
+        self.assertEqual(source_name, "Bishkek")
         self.assertEqual(base.utcoffset(), timedelta(hours=6))
+
+    def test_central_and_west_asia_zones_match_their_catalog_offset(self):
+        # Kazakhstan (Asia/Almaty, Asia/Qyzylorda) and Antarctica/Vostok are
+        # UTC+05 in current tzdata, so they belong to West Asia Standard Time.
+        day = date(2026, 1, 15)
+        expected = {
+            "Asia/Bishkek": 6,
+            "Asia/Urumqi": 6,
+            "Etc/GMT-6": 6,
+            "Indian/Chagos": 6,
+            "Asia/Almaty": 5,
+            "Asia/Qyzylorda": 5,
+            "Antarctica/Vostok": 5,
+        }
+        for token, hours in expected.items():
+            with self.subTest(token=token):
+                zone, _, _ = plugin.resolve_token(token, day)
+                self.assertEqual(datetime(2026, 1, 15, tzinfo=zone).utcoffset(), timedelta(hours=hours))
+
+        for entry in plugin.TIMEZONE_CATALOG:
+            if entry["value"] in ("Central Asia Standard Time", "West Asia Standard Time"):
+                zone = plugin.spec_tz(plugin.ALIASES[entry["value"].upper()], day)
+                self.assertEqual(
+                    datetime(2026, 1, 15, tzinfo=zone).utcoffset(),
+                    timedelta(hours=entry["offset"]),
+                )
 
     def test_catalog_supports_iana_aliases_with_fixed_offset_fallback(self):
         zone, _, _ = plugin.resolve_token("America/Sao_Paulo", date(2026, 1, 15))
