@@ -2,7 +2,7 @@
   "name": "Timezone Converter",
   "keyword": "tz",
   "runtime": "python",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "entry": "main.py",
   "icon": "clock",
   "description": "Convert times across the full Windows/IANA timezone catalog.",

@@ -40,6 +40,25 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
       _pluginKeyboardSelectedIndex = 0;
     }
 
+    // Built-in workspaces own their prefixes even if a plugin uses the same keyword.
+    final LauncherSearchMode builtInMode = LauncherQuery.parse(query).mode;
+    if (builtInMode == LauncherSearchMode.musicPlayer || builtInMode == LauncherSearchMode.themeSettings) {
+      if (_activePlugin != null) _deactivatePlugin();
+      _searchDebounce?.cancel();
+      _keyRepeatTimer?.cancel();
+      _lastPressedKey = null;
+      _isRepeatingKey.value = false;
+      ++_searchGeneration;
+      _folderBrowsingStack.clear();
+      _folderBrowsingQueryStack.clear();
+      setState(() {
+        _searchMode = builtInMode;
+        _isSearching = false;
+      });
+      _setResults(<LauncherSearchResultItem>[], isSearching: false);
+      return;
+    }
+
     // Plugin routing takes precedence: a keyword owns the launcher until the
     // query leaves it. Leaving the keyword tears the plugin down.
     final PluginManifest? plugin = PluginRegistry.matchKeyword(query);
@@ -161,6 +180,10 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
     );
 
     switch (searchMode) {
+      case LauncherSearchMode.musicPlayer:
+      case LauncherSearchMode.themeSettings:
+        context.setResults(<LauncherSearchResultItem>[], isSearching: false);
+        break;
       case LauncherSearchMode.authenticatorOnly:
         AuthenticatorSearchHandler.handle(context);
         break;
@@ -1353,7 +1376,9 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
           LauncherSearchResultItem.quickAction(_buildFunctionAction(
             id: 'function-design-apply:${matched.name}',
             title: 'Switch to ${matched.displayName} design',
-            subtitle: matched == _design ? 'Currently active' : 'Launcher design',
+            subtitle: matched == _design
+                ? r'Currently active · Customize settings with $theme'
+                : r'Launcher design · Customize settings with $theme',
             icon: Icons.palette_outlined,
             searchTerms: <String>['design', matched.name],
             onExecute: () => applyDesign(matched),
@@ -1367,7 +1392,9 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
       return LauncherSearchResultItem.quickAction(_buildFunctionAction(
         id: 'function-design:${d.name}',
         title: d.displayName,
-        subtitle: isActive ? 'Currently active' : 'Switch to this design',
+        subtitle: isActive
+            ? r'Currently active · Customize settings with $theme'
+            : r'Switch to this design · Customize settings with $theme',
         icon: isActive ? Icons.check_circle_outline_rounded : Icons.palette_outlined,
         searchTerms: <String>['design', d.name],
         onExecute: () => applyDesign(d),

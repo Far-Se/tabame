@@ -23,6 +23,8 @@ enum LauncherSearchMode {
   hotkeysOnly,
   mediaCommand,
   spotifyCommand,
+  musicPlayer,
+  themeSettings,
 }
 
 class LauncherQuery {
@@ -51,10 +53,13 @@ class LauncherQuery {
   static final RegExp _mediaCommandPrefixPattern = RegExp(r'^m[1-5]? ');
   static final RegExp _dollarAmountPrefixPattern = RegExp(r'^\$\s*\d');
   static final RegExp _hotkeyPrefixPattern = RegExp(r'^\*hk(?:\s|$)', caseSensitive: false);
+  static final RegExp _themePrefixPattern = RegExp(r'^\$theme(?:\s|$)', caseSensitive: false);
 
   static LauncherSearchMode _modeFor(String query) {
     if (query.startsWith('/')) return LauncherSearchMode.actionsOnly;
     if (query.startsWith('!')) return LauncherSearchMode.pluginsOnly;
+    if (_themePrefixPattern.hasMatch(query)) return LauncherSearchMode.themeSettings;
+    if (query.startsWith('mp ')) return LauncherSearchMode.musicPlayer;
     if (query == 'sp' || query.startsWith('sp ')) return LauncherSearchMode.spotifyCommand;
     if (query == 'bm' || query.startsWith('bm ')) return LauncherSearchMode.browserMediaOnly;
     if (_mediaCommandPrefixPattern.hasMatch(query)) return LauncherSearchMode.mediaCommand;
@@ -84,9 +89,12 @@ class LauncherQuery {
   }
 
   static String _normalizedFor(String query) {
+    final Match? themeMatch = _themePrefixPattern.matchAsPrefix(query);
+    if (themeMatch != null) return query.substring(themeMatch.end).trimLeft();
     final Match? hotkeyMatch = _hotkeyPrefixPattern.matchAsPrefix(query);
     if (hotkeyMatch != null) return query.substring(hotkeyMatch.end).trimLeft();
     if (query.startsWith('!')) return query.substring(1).trimLeft();
+    if (query.startsWith('mp ')) return query.substring(3).trimLeft();
     if (query == 'sp') return '';
     if (query.startsWith('sp ')) return query.substring(3).trimLeft();
     if (query == 'bm') return '';

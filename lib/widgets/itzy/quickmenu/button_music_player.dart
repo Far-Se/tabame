@@ -4,6 +4,7 @@ import 'dart:io';
 import '../../../platform/file_picker_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show kBackMouseButton, PointerDownEvent;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +13,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../../models/classes/boxes/boxes_base.dart';
 import '../../../models/classes/boxes/quick_menu_box.dart';
 import '../../../models/classes/music_server.dart';
+import '../../../models/classes/music_queue_history.dart';
 import '../../../models/classes/music_server_manager.dart';
 import '../../../models/db/music_library_db.dart';
 import '../../../models/settings.dart';
@@ -26,6 +28,7 @@ import '../../widgets/windows_scroll.dart';
 
 part 'button_music_player/button_music_player_views.dart';
 part 'button_music_player/button_music_player_widgets.dart';
+part 'button_music_player/button_music_player_queues.dart';
 
 class MusicServerButton extends StatefulWidget {
   const MusicServerButton({super.key});
@@ -156,6 +159,7 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
   final TextEditingController _passController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _queueSearchController = TextEditingController();
+  final TextEditingController _queueHistoryNameController = TextEditingController();
   final TextEditingController _playlistNameController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   final FocusNode _backFocusNode = FocusNode();
@@ -170,6 +174,9 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
   int _tabIndex = 0;
   bool _loading = false;
   bool _queueVisible = false;
+  bool _queueHistoryVisible = false;
+  bool _queueHistoryBusy = false;
+  String? _queueHistoryRenameId;
   bool _playlistPickerVisible = false;
   bool _localEditorVisible = false;
   bool _savedQueueAvailable = false;
@@ -199,6 +206,7 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
     MusicLocalIndexer.instance.isIndexingNotifier.addListener(_handleIndexProgress);
     _playerStateSubscription = MusicServerManager.player.playerStateStream.listen(_handlePlayerStateChanged);
     unawaited(_initManager());
+    unawaited(_loadQueueHistory());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _backFocusNode.requestFocus();
@@ -218,6 +226,7 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
     _passController.dispose();
     _nameController.dispose();
     _queueSearchController.dispose();
+    _queueHistoryNameController.dispose();
     _playlistNameController.dispose();
     _searchFocusNode.dispose();
     _backFocusNode.dispose();
@@ -366,7 +375,7 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
     }
   }
 
-  Future<void> _onItemTap(MusicItem item, List<MusicItem> source, int index) async {
+  Future<void> _onItemTap(MusicItem item, List<MusicItem> source, int index, {bool fromPlaylist = false}) async {
     if (item.isFolder) {
       setState(() => _loading = true);
       try {
@@ -385,7 +394,7 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
       return;
     }
 
-    await MusicServerManager.playQueue(source, initialIndex: index);
+    await MusicServerManager.playQueue(source, initialIndex: index, fromPlaylist: fromPlaylist);
     if (mounted) setState(() => _tabIndex = 0);
   }
 
@@ -413,7 +422,7 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
         return;
       }
       if (shuffle) songs.shuffle();
-      await MusicServerManager.playQueue(songs);
+      await MusicServerManager.playQueue(songs, fromPlaylist: true);
       if (mounted) setState(() => _tabIndex = 0);
       _showInfo("${shuffle ? 'Shuffling' : 'Playing'} ${playlist.name}.");
     } finally {
@@ -691,9 +700,35 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
 
   bool get _hasBackHistory => (_tabIndex == 3 && _folderHistory.isNotEmpty) || (_tabIndex == 2 && _history.isNotEmpty);
 
+  void _handleMouseBack() {
+    if (_queueVisible) {
+      setState(() {
+        if (_queueHistoryVisible) {
+          _queueHistoryVisible = false;
+        } else {
+          _queueVisible = false;
+        }
+        _queueHistoryRenameId = null;
+      });
+    } else if (_playlistPickerVisible) {
+      setState(() => _playlistPickerVisible = false);
+    } else if (_hasBackHistory) {
+      _goBack();
+    }
+  }
+
   KeyEventResult _handlePanelKey(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.browserBack || event.logicalKey == LogicalKeyboardKey.goBack)) {
+      _handleMouseBack();
+      return KeyEventResult.handled;
+    }
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape && event.logicalKey != LogicalKeyboardKey.backspace) {
+      return KeyEventResult.ignored;
+    }
+    if (_queueHistoryRenameId != null) {
+      if (event.logicalKey == LogicalKeyboardKey.escape) setState(() => _queueHistoryRenameId = null);
       return KeyEventResult.ignored;
     }
     if (_queueVisible) {
@@ -804,118 +839,124 @@ class _MusicServerPanelState extends State<MusicServerPanel> {
       autofocus: true,
       focusNode: _backFocusNode,
       onKeyEvent: _handlePanelKey,
-      child: GestureDetector(
+      child: Listener(
         behavior: HitTestBehavior.translucent,
-        onSecondaryTap: _hasBackHistory ? _goBack : null,
-        child: QuickMenuPanel(
-          accent: Design.accent,
-          title: _tabIndex == 2
-              ? _titles.last
-              : _tabIndex == 3
-                  ? _folderTitles.last
-                  : _tabTitle,
-          icon: _tabIcon,
-          buttonIcon: localFolderTab ? Icons.sync_rounded : Icons.refresh_rounded,
-          buttonTooltip: localFolderTab ? "Reindex current folder" : "Refresh",
-          buttonPressed: localFolderTab ? _reindexCurrentFolder : _refresh,
-          extraActions: <Widget>[
-            if (MusicServerManager.isConnected)
-              IconButton(
-                tooltip: "Disconnect",
-                onPressed: _disconnectServer,
-                icon: const Icon(Icons.link_off_rounded, size: 14),
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                iconSize: 14,
-              ),
-            if (_hasBackHistory)
-              IconButton(
-                tooltip: "Back",
-                onPressed: _goBack,
-                icon: const Icon(Icons.arrow_back_rounded, size: 14),
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                iconSize: 14,
-              ),
-          ],
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (_loading) LinearProgressIndicator(minHeight: 1.5, color: accent),
-              Expanded(
-                child: Stack(
-                  children: <Widget>[
-                    Positioned.fill(
-                      child: ClipRRect(
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: AnimatedSwitcher(
-                            duration: transitionDuration,
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeOutCubic,
-                            transitionBuilder: (Widget child, Animation<double> animation) {
-                              if (reduceMotion) return child;
-                              final Animation<Offset> offsetAnimation = Tween<Offset>(
-                                begin: const Offset(0.03, 0),
-                                end: Offset.zero,
-                              ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-                              final Animation<double> scaleAnimation = Tween<double>(
-                                begin: 0.98,
-                                end: 1.0,
-                              ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-                              return FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: scaleAnimation,
-                                  child: SlideTransition(position: offsetAnimation, child: child),
+        onPointerDown: (PointerDownEvent event) {
+          if ((event.buttons & kBackMouseButton) != 0) _handleMouseBack();
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onSecondaryTap: _hasBackHistory ? _goBack : null,
+          child: QuickMenuPanel(
+            accent: Design.accent,
+            title: _tabIndex == 2
+                ? _titles.last
+                : _tabIndex == 3
+                    ? _folderTitles.last
+                    : _tabTitle,
+            icon: _tabIcon,
+            buttonIcon: localFolderTab ? Icons.sync_rounded : Icons.refresh_rounded,
+            buttonTooltip: localFolderTab ? "Reindex current folder" : "Refresh",
+            buttonPressed: localFolderTab ? _reindexCurrentFolder : _refresh,
+            extraActions: <Widget>[
+              if (MusicServerManager.isConnected)
+                IconButton(
+                  tooltip: "Disconnect",
+                  onPressed: _disconnectServer,
+                  icon: const Icon(Icons.link_off_rounded, size: 14),
+                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                  iconSize: 14,
+                ),
+              if (_hasBackHistory)
+                IconButton(
+                  tooltip: "Back",
+                  onPressed: _goBack,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 14),
+                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                  iconSize: 14,
+                ),
+            ],
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (_loading) LinearProgressIndicator(minHeight: 1.5, color: accent),
+                Expanded(
+                  child: Stack(
+                    children: <Widget>[
+                      Positioned.fill(
+                        child: ClipRRect(
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: AnimatedSwitcher(
+                              duration: transitionDuration,
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeOutCubic,
+                              transitionBuilder: (Widget child, Animation<double> animation) {
+                                if (reduceMotion) return child;
+                                final Animation<Offset> offsetAnimation = Tween<Offset>(
+                                  begin: const Offset(0.03, 0),
+                                  end: Offset.zero,
+                                ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
+                                final Animation<double> scaleAnimation = Tween<double>(
+                                  begin: 0.98,
+                                  end: 1.0,
+                                ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: ScaleTransition(
+                                    scale: scaleAnimation,
+                                    child: SlideTransition(position: offsetAnimation, child: child),
+                                  ),
+                                );
+                              },
+                              child: KeyedSubtree(
+                                key: ValueKey<int>(_tabIndex),
+                                child: IndexedStack(
+                                  index: _tabIndex,
+                                  children: <Widget>[
+                                    _buildPlayerTab(accent),
+                                    _buildSearchTab(accent),
+                                    _buildLibraryTab(accent),
+                                    _buildFoldersTab(accent),
+                                    _buildPlaylistsTab(accent),
+                                    _buildSettingsTab(accent),
+                                  ],
                                 ),
-                              );
-                            },
-                            child: KeyedSubtree(
-                              key: ValueKey<int>(_tabIndex),
-                              child: IndexedStack(
-                                index: _tabIndex,
-                                children: <Widget>[
-                                  _buildPlayerTab(accent),
-                                  _buildSearchTab(accent),
-                                  _buildLibraryTab(accent),
-                                  _buildFoldersTab(accent),
-                                  _buildPlaylistsTab(accent),
-                                  _buildSettingsTab(accent),
-                                ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    if (_infoMessage != null)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: TweenAnimationBuilder<double>(
-                          duration: transitionDuration,
-                          tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
-                          curve: Curves.easeOutCubic,
-                          builder: (BuildContext context, double value, Widget? child) {
-                            return Opacity(
-                              opacity: value,
-                              child: Transform.translate(
-                                offset: Offset(0, reduceMotion ? 0 : (10 * (1 - value))),
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: _StatusStrip(
-                            message: _infoMessage!,
-                            onClose: () => setState(() => _infoMessage = null),
+                      if (_infoMessage != null)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: TweenAnimationBuilder<double>(
+                            duration: transitionDuration,
+                            tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+                            curve: Curves.easeOutCubic,
+                            builder: (BuildContext context, double value, Widget? child) {
+                              return Opacity(
+                                opacity: value,
+                                child: Transform.translate(
+                                  offset: Offset(0, reduceMotion ? 0 : (10 * (1 - value))),
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: _StatusStrip(
+                              message: _infoMessage!,
+                              onClose: () => setState(() => _infoMessage = null),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              _buildTabBar(accent),
-            ],
+                _buildTabBar(accent),
+              ],
+            ),
           ),
         ),
       ),

@@ -14,6 +14,7 @@ import '../../platform/app_paths.dart';
 import '../../services/music_local_indexer.dart';
 import '../db/music_library_db.dart';
 import 'music_server.dart';
+import 'music_queue_history.dart';
 
 class MusicServerManager {
   static const String localSourceId = 'local';
@@ -35,6 +36,7 @@ class MusicServerManager {
   static String? lastConnectionError;
   static final AudioPlayer player = AudioPlayer();
   static List<MusicItem> _queue = <MusicItem>[];
+  static String? _activeQueueHistoryId;
   static bool _listenersSetup = false;
   static String? _lastRecordedLocalPlayKey;
   static final ValueNotifier<bool> shuffleEnabledNotifier = ValueNotifier<bool>(false);
@@ -299,7 +301,16 @@ class MusicServerManager {
       'songIds': items.map((MusicItem item) => item.id).toList(growable: false),
       'snapshot': items.map((MusicItem item) => item.toMap()).toList(growable: false),
       'savedAt': DateTime.now().toIso8601String(),
+      'historyId': _activeQueueHistoryId,
     }));
+    final String? historyId = _activeQueueHistoryId;
+    if (historyId != null) {
+      try {
+        await MusicQueueHistory.instance.updateRecent(historyId, items, player.currentIndex ?? 0);
+      } catch (error) {
+        debugPrint('Could not update music queue history: $error');
+      }
+    }
     return true;
   }
 
@@ -320,30 +331,45 @@ class MusicServerManager {
 
       // Fast path: restore directly from the saved snapshot without network/DB round-trips.
       final List<dynamic>? snapshot = decoded['snapshot'] as List<dynamic>?;
-      List<MusicItem> restored = <MusicItem>[];
+      final List<MusicItem?> restored = <MusicItem?>[];
       if (snapshot != null && snapshot.length == rawIds.length) {
         for (final dynamic raw in snapshot) {
-          if (raw is Map<String, dynamic>) {
-            final MusicItem item = MusicItem.fromMap(raw);
-            if (item.streamUrl != null) restored.add(item);
-          }
+          // Keep the original positions so skipped tracks do not shift the saved selection.
+          restored.add(raw is Map<String, dynamic> ? MusicItem.fromMap(raw) : null);
         }
       }
 
       // Slow path fallback: fetch each song individually (e.g. snapshot missing or corrupt).
-      if (restored.isEmpty) {
+      if (!restored.any((MusicItem? item) => item?.streamUrl != null)) {
+        restored.clear();
         for (final dynamic rawId in rawIds) {
           final String songId = rawId.toString();
-          final MusicItem? item = await getSongDetails(songId);
-          if (item != null && item.streamUrl != null) restored.add(item);
+          restored.add(await getSongDetails(songId));
         }
       }
 
-      if (restored.isEmpty) return false;
+      final int savedIndex = decoded['currentIndex'] is int ? decoded['currentIndex'] as int : 0;
+      final int initialIndex = savedIndex.clamp(0, rawIds.length - 1);
+      final List<MusicItem> playable = <MusicItem>[];
+      int resolvedInitialIndex = 0;
+      for (int index = 0; index < restored.length; index++) {
+        final MusicItem? item = restored[index];
+        if (item == null || !_isQueueItemAvailable(item)) continue;
+        if (index < initialIndex) resolvedInitialIndex++;
+        playable.add(item);
+      }
 
-      final int initialIndex = decoded['currentIndex'] is int ? decoded['currentIndex'] as int : 0;
-      await _loadQueue(restored, initialIndex: initialIndex, play: play);
-      return true;
+      if (playable.isEmpty) {
+        if (isLocalActive) await clearSavedQueue();
+        return false;
+      }
+
+      final bool loaded =
+          await _loadQueue(playable, initialIndex: resolvedInitialIndex, play: play, onLoaded: () async {
+        _activeQueueHistoryId = decoded['historyId'] as String?;
+      });
+      if (loaded && playable.length != rawIds.length) await saveCurrentQueue();
+      return loaded;
     } catch (e) {
       debugPrint("MusicServerManager.restoreSavedQueue error: $e");
       return false;
@@ -357,6 +383,7 @@ class MusicServerManager {
 
   static Future<void> _clearPlaybackMemory() async {
     _queue = <MusicItem>[];
+    _activeQueueHistoryId = null;
     _lastRecordedLocalPlayKey = null;
     try {
       await player.stop();
@@ -1032,7 +1059,7 @@ class MusicServerManager {
     await playQueue(<MusicItem>[item]);
   }
 
-  static Future<void> playQueue(List<MusicItem> items, {int initialIndex = 0}) async {
+  static Future<void> playQueue(List<MusicItem> items, {int initialIndex = 0, bool fromPlaylist = false}) async {
     final int clampedInitialIndex = items.isEmpty ? 0 : initialIndex.clamp(0, items.length - 1);
     final MusicItem? requestedItem = items.isEmpty ? null : items[clampedInitialIndex];
     final List<MusicItem> playable = await _resolvePlayableQueueItems(items);
@@ -1049,8 +1076,45 @@ class MusicServerManager {
       resolvedInitialIndex = matchedIndex >= 0 ? matchedIndex : 0;
     }
 
-    await _loadQueue(playable, initialIndex: resolvedInitialIndex, play: true);
-    await saveCurrentQueue();
+    await _loadQueue(playable, initialIndex: resolvedInitialIndex, play: true, onLoaded: () async {
+      _activeQueueHistoryId = null;
+      final String? sourceId = _activeConfigId;
+      if (!fromPlaylist && sourceId != null) {
+        try {
+          final MusicQueueSnapshot snapshot = await MusicQueueHistory.instance.record(
+              sourceId: sourceId, sourceName: activeSourceName, items: playable, initialIndex: resolvedInitialIndex);
+          _activeQueueHistoryId = snapshot.id;
+        } catch (error) {
+          debugPrint('Could not save music queue history: $error');
+        }
+      }
+      try {
+        await saveCurrentQueue();
+      } catch (error) {
+        debugPrint('Could not save the current music queue: $error');
+      }
+    });
+  }
+
+  static String get activeSourceName => isLocalActive
+      ? localSourceName
+      : _configs.firstWhereOrNull((MusicServerConfig config) => config.id == _activeConfigId)?.name ?? 'Music server';
+
+  /// Loading a history entry reuses the snapshot without creating another recent queue.
+  static Future<bool> loadHistoryQueue(String id) async {
+    await MusicQueueHistory.instance.load();
+    final MusicQueueSnapshot? snapshot =
+        MusicQueueHistory.instance.entries.value.firstWhereOrNull((MusicQueueSnapshot entry) => entry.id == id);
+    if (snapshot == null || !isConnected || snapshot.sourceId != _activeConfigId || snapshot.items.isEmpty)
+      return false;
+    final List<MusicItem> playable = await _resolvePlayableQueueItems(snapshot.items);
+    if (playable.isEmpty) return false;
+    final MusicItem requested = snapshot.items[snapshot.initialIndex.clamp(0, snapshot.items.length - 1)];
+    final int index = playable.indexWhere((MusicItem item) => item.id == requested.id);
+    return _loadQueue(playable, initialIndex: index < 0 ? 0 : index, play: false, onLoaded: () async {
+      _activeQueueHistoryId = snapshot.id;
+      await saveCurrentQueue();
+    });
   }
 
   static List<AudioSource> _toAudioSources(List<MusicItem> items) =>
@@ -1058,11 +1122,11 @@ class MusicServerManager {
 
   /// Appends [items] to the end of the current queue. Starts a fresh queue when
   /// nothing is playing.
-  static Future<void> addToQueue(List<MusicItem> items) async {
+  static Future<void> addToQueue(List<MusicItem> items, {bool fromPlaylist = false}) async {
     final List<MusicItem> playable = await _resolvePlayableQueueItems(items);
     if (playable.isEmpty) return;
     if (player.sequence.isEmpty) {
-      await playQueue(playable);
+      await playQueue(playable, fromPlaylist: fromPlaylist);
       return;
     }
     try {
@@ -1076,11 +1140,11 @@ class MusicServerManager {
 
   /// Inserts [items] immediately after the current track. Starts a fresh queue
   /// when nothing is playing.
-  static Future<void> playNext(List<MusicItem> items) async {
+  static Future<void> playNext(List<MusicItem> items, {bool fromPlaylist = false}) async {
     final List<MusicItem> playable = await _resolvePlayableQueueItems(items);
     if (playable.isEmpty) return;
     if (player.sequence.isEmpty) {
-      await playQueue(playable);
+      await playQueue(playable, fromPlaylist: fromPlaylist);
       return;
     }
     try {
@@ -1116,7 +1180,8 @@ class MusicServerManager {
     }
   }
 
-  static Future<void> _loadQueue(List<MusicItem> playable, {required int initialIndex, required bool play}) async {
+  static Future<bool> _loadQueue(List<MusicItem> playable,
+      {required int initialIndex, required bool play, Future<void> Function()? onLoaded}) async {
     try {
       await player.stop();
       _queue = playable;
@@ -1136,6 +1201,7 @@ class MusicServerManager {
         await player.setLoopMode(LoopMode.all);
       }
       await _reapplyShuffleMode();
+      if (onLoaded != null) await onLoaded();
       if (play) {
         final ProcessingState current = player.processingState;
         if (current == ProcessingState.idle || current == ProcessingState.loading) {
@@ -1146,8 +1212,14 @@ class MusicServerManager {
         await Future<void>.delayed(const Duration(milliseconds: 600));
         await player.play();
       }
+      return true;
+    } on PlayerInterruptedException catch (e) {
+      debugPrint("MusicServerManager._loadQueue interrupted: $e");
+      return false;
     } catch (e) {
-      debugPrint("MusicServerManager.playQueue error: $e");
+      debugPrint("MusicServerManager._loadQueue error: $e");
+      await _clearPlaybackMemory();
+      return false;
     }
   }
 
@@ -1202,18 +1274,37 @@ class MusicServerManager {
         if (refetched != null) resolvedItem = refetched;
       }
 
-      if (resolvedItem.streamUrl == null) continue;
-      if (isLocalActive) {
-        final String? path = resolvedItem.localPath;
-        if (path == null || path.trim().isEmpty || !File(path).existsSync()) {
-          debugPrint('MusicServerManager.playQueue skipping missing local file: ${resolvedItem.id} -> $path');
-          continue;
-        }
-      }
+      if (!_isQueueItemAvailable(resolvedItem)) continue;
       playable.add(resolvedItem);
     }
 
     return playable;
+  }
+
+  /// Check saved snapshots as well as newly queued tracks before passing them to the player.
+  static bool _isQueueItemAvailable(MusicItem item) {
+    final String? streamUrl = item.streamUrl;
+    if (streamUrl == null || streamUrl.trim().isEmpty) return false;
+    final Uri? uri = Uri.tryParse(streamUrl);
+    if (uri == null) return false;
+
+    final String? path = item.localPath;
+    if (!isLocalActive && path == null && uri.scheme != 'file') return true;
+
+    try {
+      // Older snapshots can contain a file URI without separate localPath metadata.
+      final File? file = uri.scheme == 'file'
+          ? File.fromUri(uri)
+          : path == null || path.trim().isEmpty
+              ? null
+              : File(path);
+      if (file != null && file.existsSync()) return true;
+    } catch (e) {
+      debugPrint('MusicServerManager local file check error: ${item.id}: $e');
+    }
+
+    debugPrint('MusicServerManager skipping missing local file: ${item.id} -> ${path ?? streamUrl}');
+    return false;
   }
 
   static Future<MusicItem?> getSongDetails(String songId) async {

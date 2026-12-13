@@ -438,6 +438,22 @@ class _QuickMenuDesignPanelState extends State<_QuickMenuDesignPanel> {
           ],
         ),
         _buildTargetTabs(accent, onSurface),
+        if (_designTarget == _DesignTarget.launcher)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.tune_rounded, size: 16, color: accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    r'Customize each design inside Launcher with the $theme shortcut.',
+                    style: TextStyle(color: onSurface.withAlpha(180), fontSize: Design.baseFontSize + 1),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 10),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(

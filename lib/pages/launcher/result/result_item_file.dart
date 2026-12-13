@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../models/classes/saved_maps.dart';
 import '../../../models/design_settings.dart';
 import '../../../models/settings.dart';
+import '../../../widgets/widgets/design_preview.dart';
 import '../../../widgets/itzy/quickmenu/bookmark_icon.dart';
 import 'result_row.dart';
 import '../launcher_design.dart';
@@ -77,11 +78,13 @@ class LauncherListItem extends StatelessWidget {
       icon: user.launcherDesign == LauncherDesign.phosphor
           ? Icon(entity is Directory ? Icons.folder_outlined : Icons.description_outlined,
               size: 28, color: entity is Directory ? PhosphorTokens.yellow : PhosphorTokens.cyan)
-          : SizedBox(
-              width: 20,
-              height: 20,
-              child: FileResultIcon(path: path),
-            ),
+          : DesignPreview.isActive(context)
+              ? Icon(entity is Directory ? Icons.folder_outlined : Icons.description_outlined, size: 20, color: accent)
+              : SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: FileResultIcon(path: path),
+                ),
       title: name.replaceFirst('.lnk', ''),
       subtitle: path,
       badge: _FileKindBadge(

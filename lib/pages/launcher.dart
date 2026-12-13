@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show kBackMouseButton, PointerDownEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -75,6 +76,8 @@ import 'launcher/widgets/capillary_surface.dart';
 import 'launcher/widgets/thermal_surface.dart';
 import 'launcher/widgets/ground_glass_surface.dart';
 import 'launcher/widgets/liquid_metal_surface.dart';
+import 'launcher/music/launcher_music_player.dart';
+import 'launcher/theme/launcher_theme_panel.dart';
 
 import 'launcher/launcher_design_builder.dart';
 import 'launcher/core/launcher_result_executor.dart';
@@ -116,7 +119,11 @@ part 'launcher/state/result_row_builders_mixin.dart';
 // ---------------------------------------------------------------------------
 
 class Launcher extends StatefulWidget {
-  const Launcher({super.key});
+  const Launcher({super.key}) : _previewFileSearch = false;
+
+  const Launcher.fileSearchPreview({super.key}) : _previewFileSearch = true;
+
+  final bool _previewFileSearch;
 
   @override
   LauncherState createState() => LauncherState();
@@ -216,6 +223,8 @@ class LauncherState extends State<Launcher>
   bool _isSearching = false;
   bool _canConsumePendingInput = false;
   LauncherSearchMode _searchMode = LauncherSearchMode.mixed;
+  final GlobalKey<LauncherMusicPlayerState> _musicPlayerKey = GlobalKey<LauncherMusicPlayerState>();
+  final GlobalKey<LauncherThemePanelState> _themePanelKey = GlobalKey<LauncherThemePanelState>();
 
   // ── Plugin runtime ─────────────────────────────────────────────────────────
   // When a plugin keyword is active, the launcher hands its results area over to
@@ -317,10 +326,18 @@ class LauncherState extends State<Launcher>
     ),
     _LauncherFunctionCommand(
       name: 'design',
-      description: 'Change launcher design',
+      description: r'Change launcher design; customize settings with $theme',
       usage: r'$design serene',
       icon: Icons.palette_outlined,
       handler: _buildFunctionDesignResults,
+    ),
+    _LauncherFunctionCommand(
+      name: 'theme',
+      description: 'Customize launcher designs and their settings',
+      usage: r'$theme',
+      icon: Icons.tune_rounded,
+      // The query router opens the embedded panel before command dispatch.
+      handler: (String _) => <LauncherSearchResultItem>[],
     ),
     _LauncherFunctionCommand(
       name: 'background',
@@ -461,6 +478,12 @@ class LauncherState extends State<Launcher>
       icon: Icons.music_note_rounded,
     )),
     const LauncherSearchResultItem.shortcut(LauncherShortcut(
+      label: 'mp ',
+      caption: 'Music Player',
+      prefix: 'mp ',
+      icon: Icons.library_music_rounded,
+    )),
+    const LauncherSearchResultItem.shortcut(LauncherShortcut(
       label: 'ws ',
       caption: 'Workspaces',
       prefix: 'ws ',
@@ -502,7 +525,19 @@ class LauncherState extends State<Launcher>
     _previewOnly = DesignPreview.isActive(context);
     if (_previewOnly) {
       _design = user.launcherDesign;
-      _results = _launcherShortcuts.take(5).toList();
+      if (widget._previewFileSearch) {
+        final String documents = Platform.isWindows ? r'C:\Users\You\Documents' : '/home/you/Documents';
+        _controller.text = '> project';
+        _searchMode = LauncherSearchMode.filesOnly;
+        _results = <LauncherSearchResultItem>[
+          LauncherSearchResultItem.file(File(p.join(documents, 'Project proposal.pdf'))),
+          LauncherSearchResultItem.file(File(p.join(documents, 'Project notes.md'))),
+          LauncherSearchResultItem.file(File(p.join(documents, 'Project budget.xlsx'))),
+          LauncherSearchResultItem.file(Directory(p.join(documents, 'Project assets'))),
+        ];
+      } else {
+        _results = _launcherShortcuts.take(5).toList();
+      }
       _isFilePreviewVisible = false;
       return;
     }
@@ -737,6 +772,8 @@ class LauncherState extends State<Launcher>
     if (!QuickMenuFunctions.isQuickMenuVisible) return false;
     if (Globals.quickMenuPage != QuickMenuPage.launcher) return false;
     if (Navigator.of(context).canPop()) return false;
+    if ((_searchMode == LauncherSearchMode.musicPlayer || _searchMode == LauncherSearchMode.themeSettings) &&
+        _resultsFocusNode.hasFocus) return false;
     // A plugin form owns focus while it is shown – the search field must not
     // steal keystrokes back from its inputs.
     if (_pluginOwnsFormFocus) return false;
@@ -970,7 +1007,15 @@ class LauncherState extends State<Launcher>
           ),
         ),
         onChanged: _onSearchChanged,
-        onSubmitted: _onSubmitted,
+        onSubmitted: (String query) {
+          if (_searchMode == LauncherSearchMode.musicPlayer) {
+            _musicPlayerKey.currentState?.submit();
+          } else if (_searchMode == LauncherSearchMode.themeSettings) {
+            _themePanelKey.currentState?.focusDesigns();
+          } else {
+            _onSubmitted(query);
+          }
+        },
       )),
       trailingBadge: _buildTrailingBadge(accent, onSurface),
       isSearching: _isSearching,
@@ -993,6 +1038,40 @@ class LauncherState extends State<Launcher>
                 _buildResultsHeaderWithBadges(accent, onSurface),
               if (_activePlugin != null)
                 Expanded(child: _buildPluginBody())
+              else if (_searchMode == LauncherSearchMode.themeSettings)
+                Expanded(
+                  child: LauncherThemePanel(
+                    key: _themePanelKey,
+                    query: LauncherQuery.parse(_controller.text).normalized,
+                    fileSearchPreviewBuilder: (BuildContext context) => DesignPreview(
+                      child: Launcher.fileSearchPreview(key: ValueKey<LauncherDesign>(user.launcherDesign)),
+                    ),
+                    onSearchRequested: _focusSearch,
+                    onExit: () {
+                      _controller.clear();
+                      _onSearchChanged('');
+                      _focusSearch();
+                    },
+                  ),
+                )
+              else if (_searchMode == LauncherSearchMode.musicPlayer)
+                Expanded(
+                  child: LauncherMusicPlayer(
+                    key: _musicPlayerKey,
+                    query: LauncherQuery.parse(_controller.text).normalized,
+                    onSearchRequested: _focusSearch,
+                    onClearSearch: () {
+                      _controller.value =
+                          const TextEditingValue(text: 'mp ', selection: TextSelection.collapsed(offset: 3));
+                      _onSearchChanged(_controller.text);
+                    },
+                    onExit: () {
+                      _controller.clear();
+                      _onSearchChanged('');
+                      _focusSearch();
+                    },
+                  ),
+                )
               else if (_results.isEmpty && isTui)
                 Expanded(
                     child: Align(
@@ -1272,10 +1351,18 @@ class LauncherState extends State<Launcher>
 
     return Theme(
       data: launcherThemeData,
-      child: GestureDetector(
+      child: Listener(
         behavior: HitTestBehavior.translucent,
-        onSecondaryTap: _openActionsForActiveResult,
-        child: LauncherTheme(data: launcherTheme, palette: palette, child: appearanceFrame),
+        onPointerDown: (PointerDownEvent event) {
+          if (_searchMode == LauncherSearchMode.musicPlayer && (event.buttons & kBackMouseButton) != 0) {
+            _musicPlayerKey.currentState?.navigateBack();
+          }
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onSecondaryTap: _openActionsForActiveResult,
+          child: LauncherTheme(data: launcherTheme, palette: palette, child: appearanceFrame),
+        ),
       ),
     );
   }

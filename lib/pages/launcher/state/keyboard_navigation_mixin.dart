@@ -15,6 +15,13 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
       return KeyEventResult.ignored;
     }
 
+    if (_searchMode == LauncherSearchMode.musicPlayer && _activePlugin == null) {
+      return _musicPlayerKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
+    }
+    if (_searchMode == LauncherSearchMode.themeSettings && _activePlugin == null) {
+      return _themePanelKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
+    }
+
     if (event is KeyDownEvent || event is KeyRepeatEvent) {
       if (event is KeyDownEvent &&
           event.logicalKey == LogicalKeyboardKey.keyP &&

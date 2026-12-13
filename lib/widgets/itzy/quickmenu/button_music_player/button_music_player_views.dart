@@ -20,10 +20,10 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
         final int currentIndex = (sequenceState?.currentIndex ?? 0) + 1;
 
         if (item == null) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          return Stack(children: <Widget>[
+            Positioned.fill(
+                child: ListView(
+              padding: const EdgeInsets.all(12),
               children: <Widget>[
                 const _EmptyState(
                   icon: Icons.album_outlined,
@@ -34,10 +34,18 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
                   const SizedBox(height: 12),
                   _buildSavedQueueCard(accent),
                 ],
+                TextButton.icon(
+                    icon: const Icon(Icons.history_rounded, size: 16),
+                    label: const Text('Saved & recent queues'),
+                    onPressed: () => setState(() {
+                          _queueVisible = true;
+                          _queueHistoryVisible = true;
+                        })),
                 const SizedBox(height: 12),
               ],
-            ),
-          );
+            )),
+            if (_queueVisible) _buildQueuePreview(accent, sequenceState),
+          ]);
         }
 
         return Stack(
@@ -498,8 +506,7 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
           const SizedBox(width: 9),
           Text("${_formatSpeed(value)}×",
               style: TextStyle(
-                  fontSize: Design.baseFontSize + 2,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w700)),
+                  fontSize: Design.baseFontSize + 2, fontWeight: selected ? FontWeight.w800 : FontWeight.w700)),
         ],
       ),
     );
@@ -828,7 +835,10 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
   Widget _buildQueueButton(Color accent, int queueLength, int currentIndex) {
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
     return InkWell(
-      onTap: queueLength == 0 ? null : () => setState(() => _queueVisible = true),
+      onTap: () => setState(() {
+        _queueVisible = true;
+        _queueHistoryVisible = false;
+      }),
       borderRadius: BorderRadius.circular(99),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
@@ -999,36 +1009,35 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
     await MusicServerManager.removeFromQueueAt(index);
   }
 
-  Future<void> _queueTrack(MusicItem item, {required bool next}) async {
+  Future<void> _queueTrack(MusicItem item, {required bool next, bool fromPlaylist = false}) async {
     if (item.isFolder) return;
     if (next) {
-      await MusicServerManager.playNext(<MusicItem>[item]);
+      await MusicServerManager.playNext(<MusicItem>[item], fromPlaylist: fromPlaylist);
       _showInfo("Playing next: ${item.title}.");
     } else {
-      await MusicServerManager.addToQueue(<MusicItem>[item]);
+      await MusicServerManager.addToQueue(<MusicItem>[item], fromPlaylist: fromPlaylist);
       _showInfo("Added to queue: ${item.title}.");
     }
   }
 
-  List<_RowAction> _trackQueueActions(MusicItem item) {
+  List<_RowAction> _trackQueueActions(MusicItem item, {bool fromPlaylist = false}) {
     if (item.isFolder) return const <_RowAction>[];
     return <_RowAction>[
       _RowAction(
         icon: Icons.playlist_play_rounded,
         tooltip: "Play next",
-        onTap: () => _queueTrack(item, next: true),
+        onTap: () => _queueTrack(item, next: true, fromPlaylist: fromPlaylist),
       ),
       _RowAction(
         icon: Icons.queue_music_rounded,
         tooltip: "Add to queue",
-        onTap: () => _queueTrack(item, next: false),
+        onTap: () => _queueTrack(item, next: false, fromPlaylist: fromPlaylist),
       ),
     ];
   }
 
   Widget _buildQueuePreview(Color accent, SequenceState? sequenceState) {
     final List<IndexedAudioSource> sequence = sequenceState?.sequence ?? <IndexedAudioSource>[];
-    if (sequence.isEmpty) return const SizedBox.shrink();
     final int currentIndex = sequenceState?.currentIndex ?? 0;
     final String query = _queueSearchController.text.trim().toLowerCase();
     final List<_QueueEntry> entries = <_QueueEntry>[
@@ -1062,40 +1071,63 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: TextField(
-                          controller: _queueSearchController,
-                          onChanged: (_) => setState(() {}),
-                          style: TextStyle(fontSize: Design.baseFontSize + 2, fontWeight: FontWeight.w600),
-                          decoration: _inputDecoration(
-                            hint: "Search queue by artist, album, or title",
-                            icon: Icons.queue_music_rounded,
+                  Row(children: <Widget>[
+                    Expanded(
+                        child: Text('Queue',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: Design.baseFontSize + 2, fontWeight: FontWeight.w600, color: Design.text))),
+                    TextButton(
+                        onPressed: () => setState(() => _queueHistoryVisible = false),
+                        style: TextButton.styleFrom(foregroundColor: _queueHistoryVisible ? Design.text : accent),
+                        child: const Text('Current')),
+                    TextButton(
+                        onPressed: () => setState(() => _queueHistoryVisible = true),
+                        style: TextButton.styleFrom(foregroundColor: _queueHistoryVisible ? accent : Design.text),
+                        child: const Text('Saved & recent')),
+                    IconButton(
+                        onPressed: () => setState(() => _queueVisible = false),
+                        icon: const Icon(Icons.close_rounded, size: 17),
+                        visualDensity: VisualDensity.compact),
+                  ]),
+                  if (_queueHistoryVisible)
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text('Rename a queue to keep it until you delete it.',
+                            style: TextStyle(fontSize: Design.baseFontSize, color: Design.text.withAlpha(155)))),
+                  if (!_queueHistoryVisible)
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: TextField(
+                            controller: _queueSearchController,
+                            onChanged: (_) => setState(() {}),
+                            style: TextStyle(fontSize: Design.baseFontSize + 2, fontWeight: FontWeight.w600),
+                            decoration: _inputDecoration(
+                              hint: "Search queue by artist, album, or title",
+                              icon: Icons.queue_music_rounded,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      InkWell(
-                        onTap: () => setState(() => _queueVisible = false),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.all(5),
-                          child: Icon(Icons.close_rounded,
-                              size: 17, color: Theme.of(context).colorScheme.onSurface.withAlpha(150)),
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                   const SizedBox(height: 8),
                   Expanded(
-                    child: visibleEntries.isEmpty
-                        ? const _EmptyState(
-                            icon: Icons.search_off_rounded,
-                            title: "No queue matches",
-                            subtitle: "Try another artist, album, or title.",
-                          )
-                        : _buildQueueList(visibleEntries, currentIndex, reorderable: query.isEmpty),
+                    child: _queueHistoryVisible
+                        ? _buildQueueHistory()
+                        : sequence.isEmpty
+                            ? const _EmptyState(
+                                icon: Icons.queue_music_rounded,
+                                title: 'Your queue is clear',
+                                subtitle: 'Load a saved queue or play music from your library.')
+                            : visibleEntries.isEmpty
+                                ? const _EmptyState(
+                                    icon: Icons.search_off_rounded,
+                                    title: "No queue matches",
+                                    subtitle: "Try another artist, album, or title.",
+                                  )
+                                : _buildQueueList(visibleEntries, currentIndex, reorderable: query.isEmpty),
                   ),
                 ],
               ),
@@ -1235,7 +1267,7 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
             final MusicItem item = items[index];
             return _MusicRow(
               item: item,
-              onTap: () => _onItemTap(item, items, index),
+              onTap: () => _onItemTap(item, items, index, fromPlaylist: playlistId != null),
               trailingActions: <_RowAction>[
                 if (item.isFolder)
                   _RowAction(
@@ -1249,7 +1281,7 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
                     tooltip: "Shuffle",
                     onTap: () => _playLibraryItem(item, shuffle: true),
                   ),
-                ..._trackQueueActions(item),
+                ..._trackQueueActions(item, fromPlaylist: playlistId != null),
                 if (!item.isFolder && playlistId != null)
                   _RowAction(
                     icon: Icons.delete_outline_rounded,
@@ -1995,8 +2027,8 @@ extension _MusicServerPanelStateViews on _MusicServerPanelState {
               Expanded(
                 child: Text(
                   "Jellyfin mode sends your password hex-encoded – effectively cleartext. Prefer an https:// server URL.",
-                  style: TextStyle(
-                      fontSize: Design.baseFontSize, height: 1.25, color: Colors.orangeAccent.withAlpha(220)),
+                  style:
+                      TextStyle(fontSize: Design.baseFontSize, height: 1.25, color: Colors.orangeAccent.withAlpha(220)),
                 ),
               ),
             ],
