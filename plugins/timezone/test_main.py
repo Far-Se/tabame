@@ -111,6 +111,28 @@ class TimezonePluginTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "NOWHERE/ATALL"):
             plugin.parse_query("3 PM Nowhere/Atall")
 
+    def test_iana_ids_whose_case_is_not_title_case(self):
+        # Tokens arrive upper-cased; re-casing each word gives "Etc/Utc" or
+        # "Etc/Gmt+8", which zoneinfo does not know. (POSIX sign: GMT+8 is UTC-8.)
+        on = date(2026, 1, 15)
+        cases = {
+            "Etc/UTC": ("Etc/UTC", 0),
+            "etc/uct": ("Etc/UCT", 0),
+            "Etc/GMT+8": ("Etc/GMT+8", -8),
+            "Etc/GMT-14": ("Etc/GMT-14", 14),
+        }
+        for query, (name, hours) in cases.items():
+            with self.subTest(query=query):
+                tz, display, spec = plugin.resolve_token(query.upper(), on)
+                self.assertEqual(display, name)
+                self.assertIsNone(spec)
+                self.assertEqual(datetime(2026, 1, 15, 12, tzinfo=tz).utcoffset(), timedelta(hours=hours))
+
+        base, _, _, _, _ = plugin.parse_query("3 PM Etc/UTC")
+        self.assertEqual((base.hour, base.utcoffset()), (15, timedelta(0)))
+        with self.assertRaisesRegex(ValueError, "NOWHERE/ATALL"):
+            plugin.resolve_token("NOWHERE/ATALL", on)
+
     def test_zone_only_query_converts_current_local_time_to_requested_zone(self):
         base, source_name, source_spec, destination, has_seconds = plugin.parse_query("Los Angeles")
         self.assertEqual(source_name, "Local")
