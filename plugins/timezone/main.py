@@ -308,6 +308,27 @@ def _load_zoneinfo(key):
     return zone
 
 
+_IANA_KEYS = None
+
+
+def _iana_key(token):
+    """Return the installed IANA ID matching an upper-case token, or None.
+
+    Queries are upper-cased and IANA IDs are case-sensitive, so the ID is
+    matched case-insensitively against the installed zone list
+    ("ETC/UTC" -> "Etc/UTC", "AFRICA/DAR_ES_SALAAM" -> "Africa/Dar_es_Salaam").
+    """
+    global _IANA_KEYS
+    if _IANA_KEYS is None:
+        try:
+            from zoneinfo import available_timezones
+
+            _IANA_KEYS = {key.upper(): key for key in available_timezones()}
+        except Exception:
+            _IANA_KEYS = {}
+    return _IANA_KEYS.get(token.upper())
+
+
 def spec_tz(spec, on_date):
     """Materialize a zone spec using IANA data or its catalog fallback."""
     if spec.get("iana"):
@@ -333,8 +354,9 @@ def resolve_token(token, on_date):
         return spec_tz(spec, on_date), spec["name"], spec
     if "/" in token and " " not in token:
         # IANA IDs never contain spaces, so a multi-word window such as
-        # "3 PM AMERICA/SAO_PAULO" is not one. Re-case "europe/london" -> "Europe/London"
-        key = "/".join(
+        # "3 PM AMERICA/SAO_PAULO" is not one. Use the installed ID's own case,
+        # else re-case "europe/london" -> "Europe/London".
+        key = _iana_key(token) or "/".join(
             "_".join(w.capitalize() for w in part.split("_"))
             for part in token.split("/")
         )
