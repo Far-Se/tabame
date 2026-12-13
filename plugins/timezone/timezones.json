@@ -1007,11 +1007,14 @@
     "text": "(UTC+05:00) Ashgabat, Tashkent",
     "utc": [
       "Antarctica/Mawson",
+      "Antarctica/Vostok",
+      "Asia/Almaty",
       "Asia/Aqtau",
       "Asia/Aqtobe",
       "Asia/Ashgabat",
       "Asia/Dushanbe",
       "Asia/Oral",
+      "Asia/Qyzylorda",
       "Asia/Samarkand",
       "Asia/Tashkent",
       "Etc/GMT-5",
@@ -1075,12 +1078,9 @@
     "abbr": "CAST",
     "offset": 6,
     "isdst": false,
-    "text": "(UTC+06:00) Nur-Sultan (Astana)",
+    "text": "(UTC+06:00) Bishkek",
     "utc": [
-      "Antarctica/Vostok",
-      "Asia/Almaty",
       "Asia/Bishkek",
-      "Asia/Qyzylorda",
       "Asia/Urumqi",
       "Etc/GMT-6",
       "Indian/Chagos"
