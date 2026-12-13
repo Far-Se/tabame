@@ -51,6 +51,44 @@ class TimezonePluginTests(unittest.TestCase):
                     timedelta(hours=entry["offset"]),
                 )
 
+    def test_catalog_offsets_are_offsets_their_zone_still_uses(self):
+        # The catalog offset is what the plugin shows when zoneinfo/tzdata is
+        # unavailable, so it must be an offset utc[0] actually has today.
+        try:
+            from zoneinfo import ZoneInfo
+        except ImportError:
+            self.skipTest("zoneinfo is unavailable")
+        # The Azores entry lists a Greenland zone first; that is a separate issue.
+        skipped = {"Azores Standard Time"}
+        checked = 0
+        for entry in plugin.TIMEZONE_CATALOG:
+            zones = entry.get("utc") or []
+            if not zones or entry["value"] in skipped:
+                continue
+            try:
+                zone = ZoneInfo(zones[0])
+            except Exception:
+                continue
+            offsets = {datetime(2026, month, 15, tzinfo=zone).utcoffset() for month in (1, 7)}
+            checked += 1
+            with self.subTest(entry=entry["value"], zone=zones[0]):
+                self.assertIn(timedelta(hours=entry["offset"]), offsets)
+        if not checked:
+            self.skipTest("no tz database available")
+
+    def test_fixed_offset_fallback_uses_current_offsets(self):
+        original = plugin._load_zoneinfo
+        plugin._load_zoneinfo = lambda key: None
+        try:
+            day = date(2026, 1, 15)
+            expected = {"Caracas": -4, "Kaliningrad": 2, "Krasnoyarsk": 7, "Tehran": 3.5, "Windhoek": 2}
+            for token, hours in expected.items():
+                with self.subTest(token=token):
+                    zone, _, _ = plugin.resolve_token(token, day)
+                    self.assertEqual(datetime(2026, 1, 15, tzinfo=zone).utcoffset(), timedelta(hours=hours))
+        finally:
+            plugin._load_zoneinfo = original
+
     def test_catalog_supports_iana_aliases_with_fixed_offset_fallback(self):
         zone, _, _ = plugin.resolve_token("America/Sao_Paulo", date(2026, 1, 15))
         self.assertEqual(datetime(2026, 1, 15, tzinfo=zone).utcoffset(), timedelta(hours=-3))
