@@ -93,6 +93,24 @@ class TimezonePluginTests(unittest.TestCase):
         zone, _, _ = plugin.resolve_token("America/Sao_Paulo", date(2026, 1, 15))
         self.assertEqual(datetime(2026, 1, 15, tzinfo=zone).utcoffset(), timedelta(hours=-3))
 
+    def test_time_with_iana_source_zone(self):
+        # The source zone is peeled off the end of the query, longest window
+        # first; a window such as "3 PM AMERICA/SAO_PAULO" is not a zone name.
+        cases = {
+            "3 PM America/Sao_Paulo": (15, 0, -3),
+            "11:30 PM Asia/Kathmandu to UTC": (23, 30, 5.75),
+            "noon Europe/Isle_of_Man": (12, 0, None),
+        }
+        for query, (hour, minute, hours) in cases.items():
+            with self.subTest(query=query):
+                base, _, _, _, _ = plugin.parse_query(query)
+                self.assertEqual((base.hour, base.minute), (hour, minute))
+                if hours is not None:
+                    self.assertEqual(base.utcoffset(), timedelta(hours=hours))
+
+        with self.assertRaisesRegex(ValueError, "NOWHERE/ATALL"):
+            plugin.parse_query("3 PM Nowhere/Atall")
+
     def test_zone_only_query_converts_current_local_time_to_requested_zone(self):
         base, source_name, source_spec, destination, has_seconds = plugin.parse_query("Los Angeles")
         self.assertEqual(source_name, "Local")

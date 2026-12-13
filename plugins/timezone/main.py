@@ -331,8 +331,9 @@ def resolve_token(token, on_date):
     spec = ALIASES.get(token)
     if spec is not None:
         return spec_tz(spec, on_date), spec["name"], spec
-    if "/" in token:
-        # Re-case "europe/london" -> "Europe/London"
+    if "/" in token and " " not in token:
+        # IANA IDs never contain spaces, so a multi-word window such as
+        # "3 PM AMERICA/SAO_PAULO" is not one. Re-case "europe/london" -> "Europe/London"
         key = "/".join(
             "_".join(w.capitalize() for w in part.split("_"))
             for part in token.split("/")
