@@ -125,6 +125,7 @@ Uint8List _encodeRgbaToPngIsolate(List<dynamic> args) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 Future<void> startScreenCapture() async {
+  FancyShotCaptureWidget.rememberFocus();
   WidgetsFlutterBinding.ensureInitialized();
   await AppStartup.initialize();
 
@@ -775,6 +776,24 @@ class FancyShotCaptureWidget extends StatefulWidget {
   /// Consumed once by the first [FancyShotCaptureWidget] that initialises.
   static Map<int, FrozenMonitorSnapshot>? _staticCache;
 
+  // Keep the original target across live/frozen mode switches.
+  static int _previousWindow = 0;
+
+  static void rememberFocus() {
+    final int foreground = GetForegroundWindow();
+    _previousWindow = foreground == 0 || foreground == Win32.hWnd ? Globals.lastFocusedWinHWND : foreground;
+  }
+
+  static void _restoreFocus(int overlay) {
+    final int target = _previousWindow;
+    _previousWindow = 0;
+    final int foreground = GetForegroundWindow();
+    if (foreground != 0 && foreground != overlay) return;
+    if (target != 0 && target != overlay && IsWindowVisible(target) != 0) {
+      Win32.activateWindow(target);
+    }
+  }
+
   /// Call this **before** launching [FancyShotCaptureWidget] (e.g. before
   /// calling `refreshQuickMenu`). It hides the current window, captures every
   /// monitor, and stores the result in a static cache that the widget picks up
@@ -884,7 +903,8 @@ class _FancyShotCaptureWidgetState extends State<FancyShotCaptureWidget> {
       }
     } finally {
       if (hwnd != 0) {
-        ShowWindow(hwnd, SW_SHOW);
+        // A live capture can finish after the user has already closed it.
+        ShowWindow(hwnd, mounted ? SW_SHOW : SW_SHOWNA);
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
       }
     }
@@ -930,9 +950,10 @@ class _FancyShotCaptureWidgetState extends State<FancyShotCaptureWidget> {
     await windowManager.setMinimumSize(const Size(200, 200));
     Win32Window.setupOverlay();
     await _checkMonitor(force: true);
+    if (!mounted) return;
     Win32Window.disableClickThrough();
     await windowManager.show();
-    await windowManager.focus();
+    if (mounted) await windowManager.focus();
   }
 
   Future<void> _checkMonitor({bool force = false}) async {
@@ -1720,10 +1741,11 @@ class _ScreenCaptureViewState extends State<ScreenCaptureView> {
       Navigator.of(context).maybePop();
       FancyShotCaptureWidget._staticCache?.clear();
       await QuickMenuFunctions.hideQuickMenu();
+      FancyShotCaptureWidget._restoreFocus(Win32.hWnd);
       QuickMenuFunctions.refreshQuickMenu();
-      // await Future<void>.delayed(const Duration(milliseconds: 200));
-    } else {
-      if (user.args.contains('-screenCapture')) windowManager.close();
+    } else if (user.args.contains('-screenCapture')) {
+      FancyShotCaptureWidget._restoreFocus(Win32Window.getHwnd());
+      await windowManager.close();
     }
   }
 

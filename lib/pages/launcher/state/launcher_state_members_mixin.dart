@@ -80,6 +80,7 @@ mixin _LauncherStateMembersMixin on State<Launcher> {
   GlobalKey<LauncherMusicPlayerState> get _musicPlayerKey;
   GlobalKey<LauncherMarketWorkspaceState>? get _marketWorkspaceKey;
   GlobalKey<LauncherThemePanelState> get _themePanelKey;
+  GlobalKey<LauncherWizardlyWorkspaceState> get _wizardlyKey;
   set _searchMode(LauncherSearchMode value);
   LauncherPluginHost get _pluginHost;
   PluginManifest? get _activePlugin;

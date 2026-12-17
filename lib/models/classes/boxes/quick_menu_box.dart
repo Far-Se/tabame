@@ -15,6 +15,31 @@ import 'boxes_base.dart';
 class QuickMenuFunctions {
   static bool isQuickMenuVisible = true;
   static bool keepOpen = false;
+  static int _nativeDialogDepth = 0;
+  static int _nativeDialogClosedAt = 0;
+
+  /// How long after a native dialog closes the focus-loss checks keep ignoring
+  /// foreground changes. The dialog blocks the isolate, so the events it caused
+  /// arrive only after it returns.
+  static const int _nativeDialogGraceMs = 800;
+
+  /// True while a native modal dialog (file/folder picker) is open.
+  static bool get isNativeDialogOpen => _nativeDialogDepth > 0;
+
+  /// True when focus-loss checks must not hide Tabame: [keepOpen] is set, a
+  /// native dialog is open, or one closed moments ago.
+  static bool get isHeldOpen =>
+      keepOpen ||
+      _nativeDialogDepth > 0 ||
+      DateTime.now().millisecondsSinceEpoch - _nativeDialogClosedAt < _nativeDialogGraceMs;
+
+  static void beginNativeDialog() => _nativeDialogDepth++;
+
+  static void endNativeDialog() {
+    if (_nativeDialogDepth > 0) _nativeDialogDepth--;
+    _nativeDialogClosedAt = DateTime.now().millisecondsSinceEpoch;
+  }
+
   static int hiddenTime = 0;
   static int shownTime = 0;
   static int _visibilityRequest = 0;
@@ -166,7 +191,7 @@ class QuickMenuFunctions {
       bool forceReposition = true,
       bool forcePop = false}) async {
     final bool show = visible ?? !isQuickMenuVisible;
-    if (!show && keepOpen) return;
+    if (!show && (keepOpen || isNativeDialogOpen)) return;
     if (show && type == QuickMenuPage.launcher && !forcePop && isLauncherSuspended) {
       _resumeLauncher();
       return;

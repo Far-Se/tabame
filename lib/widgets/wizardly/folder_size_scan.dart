@@ -1,14 +1,13 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 
 import '../../platform/file_picker_service.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/settings.dart';
-import '../../models/util/task_runner.dart';
 import '../../models/win32/win_utils.dart';
+import '../../models/wizardly/folder_sizes.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/mouse_scroll_widget.dart';
 import '../widgets/percentage_bar.dart';
@@ -797,120 +796,4 @@ class _ActionIconButton extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> listDirectoriesSizes(
-    String dirPath, Function(int, int) ping, Function(Map<String, int> items) onDone) async {
-  int fileNum = 0;
-
-  dirPath = dirPath.replaceAll('/', '\\');
-  if (dirPath.endsWith('\\')) dirPath = dirPath.substring(0, dirPath.length - 1);
-  Directory dir = Directory(dirPath);
-  final Map<String, int> totalFiles = <String, int>{};
-
-  if (!dir.existsSync()) {
-    onDone(<String, int>{"Empty": 0});
-    return;
-  }
-
-  String getParentPath(String path) {
-    final int idx = path.lastIndexOf('\\');
-    if (idx <= 0) return "";
-    return path.substring(0, idx);
-  }
-
-  Future<bool> getFileInfo(FileSystemEntity entity) async {
-    try {
-      if (entity is File) {
-        fileNum++;
-        if (fileNum % 1000 == 0) ping(fileNum, 1);
-        final int fileSize = await entity.length();
-        final String parent = getParentPath(entity.path);
-        if (parent.isNotEmpty) {
-          totalFiles[parent] = (totalFiles[parent] ?? 0) + fileSize;
-        }
-      } else if (entity is Directory) {
-        totalFiles[entity.path] ??= 0;
-      }
-    } catch (_) {
-      // Skip inaccessible files
-    }
-    return true;
-  }
-
-  final TaskRunner<FileSystemEntity, bool> runner =
-      TaskRunner<FileSystemEntity, bool>(getFileInfo, maxConcurrentTasks: 32);
-
-  Stream<FileSystemEntity> stream = dir
-      .list(recursive: true, followLinks: false)
-      .handleError((dynamic e) => <dynamic, dynamic>{}, test: (dynamic e) => e is FileSystemException);
-
-  totalFiles[dirPath] = 0;
-  int totalEncountered = 0;
-  int totalProcessed = 0;
-  bool listingDone = false;
-
-  void checkCompletion() {
-    if (listingDone && totalProcessed >= totalEncountered) {
-      // Perform single-pass bubble up
-      final List<String> sortedFolders = totalFiles.keys.toList()
-        ..sort((String a, String b) => b.length.compareTo(a.length));
-      for (final String folder in sortedFolders) {
-        if (folder == dirPath) continue;
-        final String parent = getParentPath(folder);
-        if (parent.isNotEmpty && totalFiles.containsKey(parent)) {
-          totalFiles[parent] = (totalFiles[parent] ?? 0) + totalFiles[folder]!;
-        } else if (parent.isNotEmpty && parent.length >= dirPath.length) {
-          // Ensure parent exists in map even if it was skipped during listing
-          totalFiles[parent] = (totalFiles[parent] ?? 0) + totalFiles[folder]!;
-        }
-      }
-      onDone(totalFiles);
-    }
-  }
-
-  runner.stream.listen((_) {
-    totalProcessed++;
-    checkCompletion();
-  });
-
-  await for (FileSystemEntity entity in stream) {
-    totalEncountered++;
-    if (totalEncountered % 1000 == 0) {
-      ping(totalEncountered, 0);
-      runner.startExecution(); // Ensure workers are busy
-    }
-    runner.add(entity);
-  }
-
-  listingDone = true;
-  runner.startExecution();
-  checkCompletion();
-}
-
-Future<Map<String, int>> listFilesSizes(String dirPath) async {
-  dirPath.replaceAll('/', '\\');
-  Directory dir = Directory(dirPath);
-  final Map<String, int> totalFiles = <String, int>{};
-
-  if (dir.existsSync()) {
-    Stream<FileSystemEntity> stream = dir
-        .list(recursive: false, followLinks: false)
-        .handleError((dynamic e) => <dynamic, dynamic>{}, test: (dynamic e) => e is FileSystemException);
-    await for (FileSystemEntity entity in stream) {
-      if (entity is File) {
-        final int fileSize = entity.lengthSync();
-        totalFiles[entity.path] = fileSize;
-      }
-    }
-  }
-  return totalFiles;
-}
-
-// https://dailydevsblog.com/troubleshoot/resolved-dart-exception-in-directory-list-121748/
-String getFileSize(int bytes, int decimals) {
-  if (bytes <= 0) return "0 B";
-  const List<String> suffixes = <String>["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
-  int i = (log(bytes) / log(1024)).floor();
-  return '${(bytes / pow(1024, i)).toStringAsFixed(decimals)} ${suffixes[i]}';
 }

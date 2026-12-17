@@ -184,6 +184,7 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
       case LauncherSearchMode.themeSettings:
       case LauncherSearchMode.cryptoMarket:
       case LauncherSearchMode.stockMarket:
+      case LauncherSearchMode.wizardly:
         context.setResults(<LauncherSearchResultItem>[], isSearching: false);
         break;
       case LauncherSearchMode.authenticatorOnly:

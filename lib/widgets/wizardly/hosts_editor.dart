@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import '../../platform/windows/win32_api.dart';
 
 import '../../models/settings.dart';
 import '../../models/win32/win_utils.dart';
+import '../../models/wizardly/hosts_file.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/mini_switch.dart';
 
@@ -18,7 +18,7 @@ class HostsEditorState extends State<HostsEditor> {
   bool canAccessHosts = false;
   bool canSaveHosts = true;
   List<String> hostsList = <String>[];
-  final String hostFile = "${WinUtils.getKnownFolder(FOLDERID_System)}\\drivers\\etc\\hosts";
+  final String hostFile = HostsFile.path;
   @override
   void initState() {
     super.initState();
@@ -31,17 +31,12 @@ class HostsEditorState extends State<HostsEditor> {
   }
 
   Future<bool> readHostsFile() async {
-    try {
-      File(hostFile).readAsLinesSync();
-    } catch (e) {
+    final HostsAccess access = HostsFile.probe();
+    if (access == HostsAccess.none) {
       canAccessHosts = false;
       return false;
     }
-    try {
-      File(hostFile).writeAsStringSync("xx", mode: FileMode.append);
-    } catch (e) {
-      canSaveHosts = false;
-    }
+    canSaveHosts = access == HostsAccess.readWrite;
     canAccessHosts = true;
     final Future<List<String>> futureLines = File(hostFile).readAsLines().catchError((dynamic e) => <String>[""]);
     hostsList = await futureLines;

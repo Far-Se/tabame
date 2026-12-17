@@ -5,9 +5,9 @@ import 'dart:math' as math;
 import '../../platform/file_picker_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 
 import '../../models/settings.dart';
+import '../../models/wizardly/image_processing.dart';
 import 'image_split.dart';
 
 enum _ImageTool {
@@ -24,54 +24,12 @@ enum _CenterImageAspectPreset {
   custom,
 }
 
-class _CenterImageJob {
-  const _CenterImageJob({required this.bytes, required this.aspectRatio});
-
-  final Uint8List bytes;
-  final double? aspectRatio;
-}
-
-class _CenterImageAnalysis {
-  const _CenterImageAnalysis({
-    required this.sourceBytes,
-    required this.outputBytes,
-    required this.sourceWidth,
-    required this.sourceHeight,
-    required this.outputWidth,
-    required this.outputHeight,
-    required this.cropLeft,
-    required this.cropTop,
-    required this.cropWidth,
-    required this.cropHeight,
-    required this.outputContentLeft,
-    required this.outputContentTop,
-    required this.hasVisiblePixels,
-    required this.hasTransparentMargin,
-    this.error,
-  });
-
-  final Uint8List sourceBytes;
-  final Uint8List outputBytes;
-  final int sourceWidth;
-  final int sourceHeight;
-  final int outputWidth;
-  final int outputHeight;
-  final int cropLeft;
-  final int cropTop;
-  final int cropWidth;
-  final int cropHeight;
-  final int outputContentLeft;
-  final int outputContentTop;
-  final bool hasVisiblePixels;
-  final bool hasTransparentMargin;
-  final String? error;
-}
 
 class _CenterImageEntry {
   _CenterImageEntry(this.file);
 
   final File file;
-  _CenterImageAnalysis? analysis;
+  CenterImageAnalysis? analysis;
   bool isLoading = false;
   String? error;
 }
@@ -85,8 +43,6 @@ class ImageTools extends StatefulWidget {
 }
 
 class _ImageToolsState extends State<ImageTools> {
-  static const int _alphaThreshold = 8;
-
   late final TextEditingController _customWidthController;
   late final TextEditingController _customHeightController;
 
@@ -644,7 +600,7 @@ class _ImageToolsState extends State<ImageTools> {
   Widget _buildImageListItem(int index, Color accent, Color onSurface) {
     final _CenterImageEntry entry = _images[index];
     final bool selected = index == _selectedIndex;
-    final _CenterImageAnalysis? analysis = entry.analysis;
+    final CenterImageAnalysis? analysis = entry.analysis;
     final String detail;
     if (entry.error != null) {
       detail = 'Could not decode';
@@ -735,7 +691,7 @@ class _ImageToolsState extends State<ImageTools> {
 
   Widget _buildPreview(Color accent, Color onSurface) {
     final _CenterImageEntry entry = _images[_selectedIndex];
-    final _CenterImageAnalysis? analysis = entry.analysis;
+    final CenterImageAnalysis? analysis = entry.analysis;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 9),
@@ -989,7 +945,7 @@ class _ImageToolsState extends State<ImageTools> {
     );
   }
 
-  Widget _buildPreviewFooter(_CenterImageAnalysis analysis, Color accent, Color onSurface) {
+  Widget _buildPreviewFooter(CenterImageAnalysis analysis, Color accent, Color onSurface) {
     final String trimText = analysis.hasVisiblePixels
         ? '${analysis.cropWidth} × ${analysis.cropHeight} px visible'
         : 'No visible pixels detected';
@@ -1098,9 +1054,9 @@ class _ImageToolsState extends State<ImageTools> {
 
     try {
       final Uint8List bytes = await entry.file.readAsBytes();
-      final _CenterImageAnalysis analysis = await compute(
-        _analyzeCenterImage,
-        _CenterImageJob(bytes: bytes, aspectRatio: _aspectRatio),
+      final CenterImageAnalysis analysis = await compute(
+        analyzeCenterImage,
+        CenterImageJob(bytes: bytes, aspectRatio: _aspectRatio),
       );
       if (!mounted || request != _previewRequest || folderRequest != _folderRequest) return;
       setState(() {
@@ -1120,7 +1076,7 @@ class _ImageToolsState extends State<ImageTools> {
   Future<void> _recomputeSelectedPreview() async {
     if (_selectedIndex < 0 || _selectedIndex >= _images.length) return;
     final _CenterImageEntry entry = _images[_selectedIndex];
-    final _CenterImageAnalysis? previous = entry.analysis;
+    final CenterImageAnalysis? previous = entry.analysis;
     if (previous == null) {
       await _loadPreview(_selectedIndex);
       return;
@@ -1134,9 +1090,9 @@ class _ImageToolsState extends State<ImageTools> {
     });
 
     try {
-      final _CenterImageAnalysis analysis = await compute(
-        _analyzeCenterImage,
-        _CenterImageJob(bytes: previous.sourceBytes, aspectRatio: _aspectRatio),
+      final CenterImageAnalysis analysis = await compute(
+        analyzeCenterImage,
+        CenterImageJob(bytes: previous.sourceBytes, aspectRatio: _aspectRatio),
       );
       if (!mounted || request != _previewRequest || folderRequest != _folderRequest) return;
       setState(() {
@@ -1185,9 +1141,9 @@ class _ImageToolsState extends State<ImageTools> {
       for (final _CenterImageEntry entry in _images) {
         try {
           final Uint8List bytes = await entry.file.readAsBytes();
-          final _CenterImageAnalysis analysis = await compute(
-            _analyzeCenterImage,
-            _CenterImageJob(bytes: bytes, aspectRatio: aspectRatio),
+          final CenterImageAnalysis analysis = await compute(
+            analyzeCenterImage,
+            CenterImageJob(bytes: bytes, aspectRatio: aspectRatio),
           );
           if (analysis.error != null) {
             _processingErrorCount++;
@@ -1279,7 +1235,7 @@ class _ImageToolsState extends State<ImageTools> {
     }
   }
 
-  String _previewDescription(_CenterImageAnalysis? analysis) {
+  String _previewDescription(CenterImageAnalysis? analysis) {
     if (analysis == null) return 'Select an image to calculate its transparent bounds.';
     if (analysis.error != null) return analysis.error!;
     return '${analysis.sourceWidth} × ${analysis.sourceHeight} px source  →  ${analysis.outputWidth} × ${analysis.outputHeight} px output';
@@ -1307,111 +1263,6 @@ class _ImageToolsState extends State<ImageTools> {
   static String _fileName(File file) => file.path.split(RegExp(r'[\\/]')).last;
 }
 
-_CenterImageAnalysis _analyzeCenterImage(_CenterImageJob job) {
-  final img.Image? source = img.decodeImage(job.bytes);
-  if (source == null) {
-    return _CenterImageAnalysis(
-      sourceBytes: job.bytes,
-      outputBytes: job.bytes,
-      sourceWidth: 0,
-      sourceHeight: 0,
-      outputWidth: 0,
-      outputHeight: 0,
-      cropLeft: 0,
-      cropTop: 0,
-      cropWidth: 0,
-      cropHeight: 0,
-      outputContentLeft: 0,
-      outputContentTop: 0,
-      hasVisiblePixels: false,
-      hasTransparentMargin: false,
-      error: 'Could not decode this PNG.',
-    );
-  }
-
-  int left = source.width;
-  int top = source.height;
-  int right = -1;
-  int bottom = -1;
-
-  for (int y = 0; y < source.height; y++) {
-    for (int x = 0; x < source.width; x++) {
-      final img.Pixel pixel = source.getPixel(x, y);
-      if (!source.hasAlpha || pixel.a.toDouble() > _ImageToolsState._alphaThreshold) {
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-      }
-    }
-  }
-
-  if (right < left || bottom < top) {
-    return _CenterImageAnalysis(
-      sourceBytes: job.bytes,
-      outputBytes: job.bytes,
-      sourceWidth: source.width,
-      sourceHeight: source.height,
-      outputWidth: source.width,
-      outputHeight: source.height,
-      cropLeft: 0,
-      cropTop: 0,
-      cropWidth: 0,
-      cropHeight: 0,
-      outputContentLeft: 0,
-      outputContentTop: 0,
-      hasVisiblePixels: false,
-      hasTransparentMargin: false,
-    );
-  }
-
-  final int cropWidth = right - left + 1;
-  final int cropHeight = bottom - top + 1;
-  final img.Image cropped = img.copyCrop(
-    source,
-    x: left,
-    y: top,
-    width: cropWidth,
-    height: cropHeight,
-  );
-
-  int outputWidth = cropWidth;
-  int outputHeight = cropHeight;
-  final double? aspectRatio = job.aspectRatio;
-  if (aspectRatio != null && aspectRatio > 0) {
-    final double cropAspect = cropWidth / cropHeight;
-    if (cropAspect >= aspectRatio) {
-      outputWidth = cropWidth;
-      outputHeight = (cropWidth / aspectRatio).ceil();
-    } else {
-      outputWidth = (cropHeight * aspectRatio).ceil();
-      outputHeight = cropHeight;
-    }
-  }
-
-  final img.Image output = img.Image(width: outputWidth, height: outputHeight, numChannels: 4);
-  img.fill(output, color: img.ColorRgba8(0, 0, 0, 0));
-  final int outputContentLeft = (outputWidth - cropWidth) ~/ 2;
-  final int outputContentTop = (outputHeight - cropHeight) ~/ 2;
-  img.compositeImage(output, cropped, dstX: outputContentLeft, dstY: outputContentTop);
-
-  return _CenterImageAnalysis(
-    sourceBytes: job.bytes,
-    outputBytes: Uint8List.fromList(img.encodePng(output)),
-    sourceWidth: source.width,
-    sourceHeight: source.height,
-    outputWidth: outputWidth,
-    outputHeight: outputHeight,
-    cropLeft: left,
-    cropTop: top,
-    cropWidth: cropWidth,
-    cropHeight: cropHeight,
-    outputContentLeft: outputContentLeft,
-    outputContentTop: outputContentTop,
-    hasVisiblePixels: true,
-    hasTransparentMargin: left > 0 || top > 0 || right < source.width - 1 || bottom < source.height - 1,
-  );
-}
 
 class _ImageBoundsPainter extends CustomPainter {
   const _ImageBoundsPainter({

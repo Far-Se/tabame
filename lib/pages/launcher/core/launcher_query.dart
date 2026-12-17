@@ -27,6 +27,7 @@ enum LauncherSearchMode {
   themeSettings,
   cryptoMarket,
   stockMarket,
+  wizardly,
 }
 
 class LauncherQuery {
@@ -58,13 +59,15 @@ class LauncherQuery {
   static final RegExp _themePrefixPattern = RegExp(r'^\$theme(?:\s|$)', caseSensitive: false);
   static final RegExp _cryptoPrefixPattern = RegExp(r'^crypto\s', caseSensitive: false);
   static final RegExp _stockPrefixPattern = RegExp(r'^stocks?\s', caseSensitive: false);
+  static final RegExp _wizardlyPrefixPattern = RegExp(r'^wiz(?:ardly)?\s', caseSensitive: false);
 
   /// Modes that hand the results area to a built-in workspace instead of a result list.
   static bool isWorkspace(LauncherSearchMode mode) =>
       mode == LauncherSearchMode.musicPlayer ||
       mode == LauncherSearchMode.themeSettings ||
       mode == LauncherSearchMode.cryptoMarket ||
-      mode == LauncherSearchMode.stockMarket;
+      mode == LauncherSearchMode.stockMarket ||
+      mode == LauncherSearchMode.wizardly;
 
   static LauncherSearchMode _modeFor(String query) {
     if (query.startsWith('/')) return LauncherSearchMode.actionsOnly;
@@ -73,6 +76,7 @@ class LauncherQuery {
     if (query.startsWith('mp ')) return LauncherSearchMode.musicPlayer;
     if (_cryptoPrefixPattern.hasMatch(query)) return LauncherSearchMode.cryptoMarket;
     if (_stockPrefixPattern.hasMatch(query)) return LauncherSearchMode.stockMarket;
+    if (_wizardlyPrefixPattern.hasMatch(query)) return LauncherSearchMode.wizardly;
     if (query == 'sp' || query.startsWith('sp ')) return LauncherSearchMode.spotifyCommand;
     if (query == 'bm' || query.startsWith('bm ')) return LauncherSearchMode.browserMediaOnly;
     if (_mediaCommandPrefixPattern.hasMatch(query)) return LauncherSearchMode.mediaCommand;
@@ -112,6 +116,8 @@ class LauncherQuery {
     if (cryptoMatch != null) return query.substring(cryptoMatch.end).trimLeft();
     final Match? stockMatch = _stockPrefixPattern.matchAsPrefix(query);
     if (stockMatch != null) return query.substring(stockMatch.end).trimLeft();
+    final Match? wizardlyMatch = _wizardlyPrefixPattern.matchAsPrefix(query);
+    if (wizardlyMatch != null) return query.substring(wizardlyMatch.end).trimLeft();
     if (query == 'sp') return '';
     if (query.startsWith('sp ')) return query.substring(3).trimLeft();
     if (query == 'bm') return '';

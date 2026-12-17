@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../models/classes/boxes.dart';
 import '../../models/settings.dart';
 import '../../models/win32/win_utils.dart';
+import '../../models/wizardly/text_search.dart';
 import '../widgets/checkbox_widget.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/popup_dialog.dart';
@@ -409,8 +410,15 @@ class SearchTextWidgetState extends State<SearchTextWidget> {
 
   Future<void> startSearch(Function(PingInfo) ping) async {
     searchFinished = false;
-    final List<String> included = includedString.isNotEmpty ? includedString.split(';') : <String>[];
-    final List<String> excluded = excludedString.isNotEmpty ? excludedString.split(';') : <String>[];
+    final List<String> included = splitTextSearchFilter(includedString);
+    final List<String> excluded = splitTextSearchFilter(excludedString);
+    final RegExp regex = TextSearchOptions(
+      pattern: searchString,
+      useRegex: searchUseRegex,
+      dotAll: searchRegexNewLine,
+      caseSensitive: searchCaseSensitive,
+      wholeWord: searchMatchWholeWordOnly,
+    ).buildRegex();
     int totalProcessed = 0;
     int totalFound = 0;
 
@@ -421,33 +429,9 @@ class SearchTextWidgetState extends State<SearchTextWidget> {
         if (mounted) setState(() {});
         return;
       }
+      if (!textSearchAccepts(file, included, excluded)) continue;
 
-      final String fileName = file.split(Platform.pathSeparator).last;
-      if (!fileName.contains('.')) continue;
-
-      bool skip = false;
-      for (String exclude in excluded) {
-        if (exclude.trim().isEmpty) continue;
-        if (file.toLowerCase().contains(exclude.trim().toLowerCase())) {
-          skip = true;
-          break;
-        }
-      }
-      if (skip) continue;
-
-      if (included.isNotEmpty) {
-        skip = true;
-        for (String include in included) {
-          if (include.trim().isEmpty) continue;
-          if (fileName.toLowerCase().endsWith(include.trim().toLowerCase())) {
-            skip = false;
-            break;
-          }
-        }
-        if (skip) continue;
-      }
-
-      final List<Occurance> occurances = await _searchInFile(file, searchString);
+      final List<Occurance> occurances = await searchFileForText(file, regex);
 
       if (occurances.isNotEmpty) {
         groupedResults[file] = occurances;
@@ -463,55 +447,6 @@ class SearchTextWidgetState extends State<SearchTextWidget> {
     searchFinished = true;
     searchState = 0;
     infoText = "Found $totalFound matches";
-  }
-
-  Future<List<Occurance>> _searchInFile(String fileName, String searchFor) async {
-    final List<Occurance> output = <Occurance>[];
-    try {
-      final File file = File(fileName);
-      final String content = await file.readAsString().catchError((_) => "");
-      if (content.isEmpty) return output;
-
-      String pattern = searchUseRegex ? searchFor : RegExp.escape(searchFor);
-      if (searchMatchWholeWordOnly) {
-        pattern = "\\b$pattern\\b";
-      }
-
-      final RegExp regex = RegExp(
-        pattern,
-        caseSensitive: searchCaseSensitive,
-        dotAll: searchRegexNewLine,
-        multiLine: true,
-      );
-
-      final Iterable<RegExpMatch> matches = regex.allMatches(content);
-      final List<String> contentLines = content.split('\n');
-
-      for (RegExpMatch match in matches) {
-        int currentPos = 0;
-        int lineIdx = 0;
-        for (int i = 0; i < contentLines.length; i++) {
-          if (currentPos + contentLines[i].length >= match.start) {
-            lineIdx = i;
-            break;
-          }
-          currentPos += contentLines[i].length + 1;
-        }
-
-        final int col = match.start - currentPos + 1;
-        final List<String> contextLines = <String>[
-          if (lineIdx > 0) contentLines[lineIdx - 1],
-          contentLines[lineIdx],
-          if (lineIdx < contentLines.length - 1) contentLines[lineIdx + 1],
-        ];
-
-        output.add(Occurance(col: col, line: lineIdx + 1, lines: contextLines));
-        if (output.length > 500) break;
-      }
-    } catch (e) {
-      // Binary files or errors
-    }
-    return output;
   }
 
   Future<void> initiateSearch() async {
@@ -761,18 +696,4 @@ class PingInfo {
   });
 }
 
-class Occurance {
-  int line;
-  int col;
-  List<String> lines;
-  Occurance({
-    required this.line,
-    required this.col,
-    required this.lines,
-  });
-
-  @override
-  String toString() {
-    return 'Occurance(file: line: $line, col: $col, lines: $lines)';
-  }
-}
+typedef Occurance = TextOccurrence;

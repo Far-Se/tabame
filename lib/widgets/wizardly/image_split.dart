@@ -4,11 +4,10 @@ import 'dart:math' as math;
 import '../../platform/file_picker_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 
 import '../../models/settings.dart';
+import '../../models/wizardly/image_processing.dart';
 
-const Set<String> _splitImageExtensions = <String>{'.png', '.jpg', '.jpeg', '.bmp', '.gif'};
 
 enum _SplitLineAxis {
   row,
@@ -22,40 +21,6 @@ class _SplitLineHit {
   final int index;
 }
 
-class _SplitImageInspectJob {
-  const _SplitImageInspectJob(this.bytes);
-
-  final Uint8List bytes;
-}
-
-class _SplitImageInfo {
-  const _SplitImageInfo({required this.width, required this.height, this.error});
-
-  final int width;
-  final int height;
-  final String? error;
-}
-
-class _SplitImageJob {
-  const _SplitImageJob({
-    required this.bytes,
-    required this.rowCuts,
-    required this.columnCuts,
-    required this.extension,
-  });
-
-  final Uint8List bytes;
-  final List<int> rowCuts;
-  final List<int> columnCuts;
-  final String extension;
-}
-
-class _SplitImageResult {
-  const _SplitImageResult({required this.tiles, this.error});
-
-  final List<Uint8List> tiles;
-  final String? error;
-}
 
 /// Splits a loaded image into a row/column grid while keeping the source file unchanged.
 class ImageSplitTool extends StatefulWidget {
@@ -663,7 +628,7 @@ class _ImageSplitToolState extends State<ImageSplitTool> {
       });
 
       final Uint8List bytes = await file.readAsBytes();
-      final _SplitImageInfo info = await compute(_inspectSplitImage, _SplitImageInspectJob(bytes));
+      final SplitImageInfo info = await compute(inspectSplitImage, bytes);
       if (!mounted || request != _loadRequest) return;
       setState(() {
         _sourceBytes = info.error == null ? bytes : null;
@@ -705,9 +670,9 @@ class _ImageSplitToolState extends State<ImageSplitTool> {
 
     try {
       final String extension = _extension(sourceFile.path);
-      final _SplitImageResult result = await compute(
-        _splitImageIntoTiles,
-        _SplitImageJob(
+      final SplitImageResult result = await compute(
+        splitImageIntoTiles,
+        SplitImageJob(
           bytes: sourceBytes,
           rowCuts: rowCuts,
           columnCuts: columnCuts,
@@ -808,10 +773,7 @@ class _ImageSplitToolState extends State<ImageSplitTool> {
     );
   }
 
-  List<int> _evenDividers(int size, int parts) {
-    if (size <= 1 || parts <= 1) return <int>[];
-    return List<int>.generate(parts - 1, (int index) => ((index + 1) * size / parts).round());
-  }
+  List<int> _evenDividers(int size, int parts) => evenSplitDividers(size, parts);
 
   bool get _canSplit => _sourceBytes != null && !_isLoading && !_isSplitting;
 
@@ -834,66 +796,6 @@ class _ImageSplitToolState extends State<ImageSplitTool> {
   }
 }
 
-_SplitImageInfo _inspectSplitImage(_SplitImageInspectJob job) {
-  final img.Image? decoded = img.decodeImage(job.bytes);
-  if (decoded == null) return const _SplitImageInfo(width: 0, height: 0, error: 'Could not decode this image.');
-  final img.Image image = decoded.getFrame(0);
-  return _SplitImageInfo(width: image.width, height: image.height);
-}
-
-_SplitImageResult _splitImageIntoTiles(_SplitImageJob job) {
-  final img.Image? decoded = img.decodeImage(job.bytes);
-  if (decoded == null) return const _SplitImageResult(tiles: <Uint8List>[], error: 'Could not decode this image.');
-  final img.Image source = decoded.getFrame(0);
-  if (!_splitImageExtensions.contains(job.extension)) {
-    return const _SplitImageResult(tiles: <Uint8List>[], error: 'This image format is not supported for export.');
-  }
-  if (!_validSplitCuts(job.rowCuts, source.height) || !_validSplitCuts(job.columnCuts, source.width)) {
-    return const _SplitImageResult(tiles: <Uint8List>[], error: 'The split grid is invalid.');
-  }
-
-  final List<Uint8List> tiles = <Uint8List>[];
-  for (int row = 0; row < job.rowCuts.length - 1; row++) {
-    final int top = job.rowCuts[row];
-    final int bottom = job.rowCuts[row + 1];
-    for (int column = 0; column < job.columnCuts.length - 1; column++) {
-      final int left = job.columnCuts[column];
-      final int right = job.columnCuts[column + 1];
-      final img.Image tile = img.copyCrop(
-        source,
-        x: left,
-        y: top,
-        width: math.max(1, right - left),
-        height: math.max(1, bottom - top),
-      );
-      tiles.add(_encodeSplitTile(tile, job.extension));
-    }
-  }
-  return _SplitImageResult(tiles: tiles);
-}
-
-bool _validSplitCuts(List<int> cuts, int size) {
-  if (cuts.length < 2 || cuts.first != 0 || cuts.last != size) return false;
-  for (int index = 1; index < cuts.length; index++) {
-    if (cuts[index] <= cuts[index - 1]) return false;
-  }
-  return true;
-}
-
-Uint8List _encodeSplitTile(img.Image tile, String extension) {
-  switch (extension) {
-    case '.jpg':
-    case '.jpeg':
-      return Uint8List.fromList(img.encodeJpg(tile, quality: 95));
-    case '.bmp':
-      return Uint8List.fromList(img.encodeBmp(tile));
-    case '.gif':
-      return Uint8List.fromList(img.encodeGif(tile, singleFrame: true));
-    case '.png':
-    default:
-      return Uint8List.fromList(img.encodePng(tile, singleFrame: true));
-  }
-}
 
 class _SplitGridPainter extends CustomPainter {
   const _SplitGridPainter({

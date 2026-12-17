@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../models/settings.dart';
-import '../../models/win32/registry.dart';
 import '../../models/win32/win_utils.dart';
 import '../../models/wizardly/context_menu_item.dart';
+import '../../models/wizardly/context_menu_scanner.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/extracted_icon.dart';
 import '../widgets/mini_switch.dart';
@@ -17,8 +17,6 @@ class ContextMenuCleaner extends StatefulWidget {
   @override
   ContextMenuCleanerState createState() => ContextMenuCleanerState();
 }
-
-enum ContextTarget { allFiles, folder, directory, extension }
 
 class ContextMenuCleanerState extends State<ContextMenuCleaner> {
   ContextTarget target = ContextTarget.allFiles;
@@ -39,160 +37,12 @@ class ContextMenuCleanerState extends State<ContextMenuCleaner> {
       isLoading = true;
       items.clear();
     });
-
-    final List<String> paths = <String>[];
-    if (target == ContextTarget.allFiles) {
-      paths.add("*");
-      paths.add("AllFilesystemObjects");
-    } else if (target == ContextTarget.folder) {
-      paths.add("Folder");
-      paths.add("Directory");
-      paths.add("AllFilesystemObjects");
-    } else if (target == ContextTarget.directory) {
-      paths.add(r"Directory\Background");
-    } else {
-      String ext = extension.trim();
-      if (ext.isNotEmpty && !ext.startsWith(".")) {
-        ext = ".$ext";
-      }
-      if (ext.isNotEmpty) {
-        paths.add(ext);
-        paths.add("SystemFileAssociations\\$ext");
-        // Follow Progid
-        final RegistryKey? extKey = _openRegistryPath(ext);
-        if (extKey != null) {
-          final String? progid = extKey.getValueAsString("");
-          if (progid != null && progid.isNotEmpty) {
-            paths.add(progid);
-          }
-          final String? perceivedType = extKey.getValueAsString("PerceivedType");
-          if (perceivedType != null && perceivedType.isNotEmpty) {
-            paths.add("SystemFileAssociations\\$perceivedType");
-          }
-          extKey.close();
-        }
-        // Global handlers also apply
-        paths.add("*");
-        paths.add("AllFilesystemObjects");
-      }
-    }
-
-    for (final String path in paths) {
-      // Scan Static items
-      await _scanStaticItems(path);
-      // Scan Shell Extensions
-      await _scanShellExtensions(path);
-    }
-
-    // Filter duplicates and fetch icons
-    final Map<String, ContextMenuItem> uniqueItems = <String, ContextMenuItem>{};
-    for (final ContextMenuItem item in items) {
-      final String key = "${item.type}_${item.registryPath}";
-      if (!uniqueItems.containsKey(key)) {
-        item.fetchIcon();
-        uniqueItems[key] = item;
-      }
-    }
-
+    final List<ContextMenuItem> found = await ContextMenuScanner.scan(target, extension: extension);
+    if (!mounted) return;
     setState(() {
-      items = uniqueItems.values.toList();
+      items = found;
       isLoading = false;
     });
-  }
-
-  RegistryKey? _openRegistryPath(String path) {
-    try {
-      return Registry.openPath(RegistryHive.classesRoot, path: path, desiredAccessRights: AccessRights.readOnly64);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  Future<void> _scanStaticItems(String basePath) async {
-    final String shellPath = "$basePath\\shell";
-    final RegistryKey? key = _openRegistryPath(shellPath);
-    if (key == null) return;
-
-    for (final String subkeyName in key.subkeyNames) {
-      if (<String>["open", "print", "edit", "explore", "find", "runas", "runasuser", "openas", "printto"]
-          .contains(subkeyName.toLowerCase())) {
-        continue;
-      }
-
-      final RegistryKey? subkey = _openRegistryPath("$shellPath\\$subkeyName");
-      if (subkey == null) continue;
-
-      String name = subkey.getValueAsString("MUIVerb") ?? subkey.getValueAsString("") ?? subkeyName;
-      if (name.startsWith("@")) {
-        // Resource string, can be resolved with SHLoadIndirectString, but for now we skip or keep
-        if (name.contains("shell32.dll") || name.contains("explorer.exe")) {
-          subkey.close();
-          continue;
-        }
-      }
-
-      final String? command = subkey.getValueAsString("", path: "command");
-      final String? iconSource = subkey.getValueAsString("Icon");
-      final bool enabled = subkey.getValueAsString("LegacyDisable") == null;
-
-      items.add(ContextMenuItem(
-        name: name,
-        registryPath: "$shellPath\\$subkeyName",
-        hive: RegistryHive.classesRoot,
-        type: ContextMenuItemType.static,
-        isEnabled: enabled,
-        command: command,
-        iconSource: iconSource,
-      ));
-
-      subkey.close();
-    }
-    key.close();
-  }
-
-  Future<void> _scanShellExtensions(String basePath) async {
-    final String handlerPath = "$basePath\\shellex\\ContextMenuHandlers";
-    final RegistryKey? key = _openRegistryPath(handlerPath);
-    if (key == null) return;
-
-    for (final String subkeyName in key.subkeyNames) {
-      final RegistryKey? subkey = _openRegistryPath("$handlerPath\\$subkeyName");
-      if (subkey == null) continue;
-
-      String? clsid = subkey.getValueAsString("");
-      if (clsid == null || clsid.isEmpty) {
-        clsid = subkeyName; // Some handlers use the key name as CLSID
-      }
-
-      final bool isEnabled = !clsid.startsWith("-");
-      final String cleanClsid = isEnabled ? clsid : clsid.substring(1);
-
-      // Try to find a better name from CLSID
-      String name = subkeyName;
-      String? iconSource;
-      final RegistryKey? clsidKey = _openRegistryPath("CLSID\\$cleanClsid");
-      if (clsidKey != null) {
-        final String? clsidName = clsidKey.getValueAsString("");
-        if (clsidName != null && clsidName.isNotEmpty) {
-          name = clsidName;
-        }
-        iconSource = clsidKey.getValueAsString("", path: "DefaultIcon");
-        clsidKey.close();
-      }
-
-      items.add(ContextMenuItem(
-        name: name,
-        registryPath: "$handlerPath\\$subkeyName",
-        hive: RegistryHive.classesRoot,
-        type: ContextMenuItemType.shellEx,
-        isEnabled: isEnabled,
-        clsid: cleanClsid,
-        iconSource: iconSource,
-      ));
-
-      subkey.close();
-    }
-    key.close();
   }
 
   @override

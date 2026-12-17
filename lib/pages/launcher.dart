@@ -78,6 +78,7 @@ import 'launcher/widgets/ground_glass_surface.dart';
 import 'launcher/widgets/liquid_metal_surface.dart';
 import 'launcher/music/launcher_music_player.dart';
 import 'launcher/markets/launcher_market_workspace.dart';
+import 'launcher/wizardly/launcher_wizardly_workspace.dart';
 import 'launcher/markets/market_models.dart';
 import 'launcher/theme/launcher_theme_panel.dart';
 
@@ -229,6 +230,7 @@ class LauncherState extends State<Launcher>
   final GlobalKey<LauncherMarketWorkspaceState> _cryptoMarketKey = GlobalKey<LauncherMarketWorkspaceState>();
   final GlobalKey<LauncherMarketWorkspaceState> _stockMarketKey = GlobalKey<LauncherMarketWorkspaceState>();
   final GlobalKey<LauncherThemePanelState> _themePanelKey = GlobalKey<LauncherThemePanelState>();
+  final GlobalKey<LauncherWizardlyWorkspaceState> _wizardlyKey = GlobalKey<LauncherWizardlyWorkspaceState>();
 
   // ── Plugin runtime ─────────────────────────────────────────────────────────
   // When a plugin keyword is active, the launcher hands its results area over to
@@ -498,6 +500,12 @@ class LauncherState extends State<Launcher>
       caption: 'Stock Watchlist',
       prefix: 'stock ',
       icon: Icons.candlestick_chart_outlined,
+    )),
+    const LauncherSearchResultItem.shortcut(LauncherShortcut(
+      label: 'wiz ',
+      caption: 'Wizardly Tools',
+      prefix: 'wiz ',
+      icon: Icons.auto_fix_high_rounded,
     )),
     const LauncherSearchResultItem.shortcut(LauncherShortcut(
       label: 'ws ',
@@ -788,7 +796,9 @@ class LauncherState extends State<Launcher>
     if (!QuickMenuFunctions.isQuickMenuVisible) return false;
     if (Globals.quickMenuPage != QuickMenuPage.launcher) return false;
     if (Navigator.of(context).canPop()) return false;
-    if ((_searchMode == LauncherSearchMode.musicPlayer || _searchMode == LauncherSearchMode.themeSettings) &&
+    if ((_searchMode == LauncherSearchMode.musicPlayer ||
+            _searchMode == LauncherSearchMode.themeSettings ||
+            _searchMode == LauncherSearchMode.wizardly) &&
         _resultsFocusNode.hasFocus) return false;
     // A plugin form owns focus while it is shown – the search field must not
     // steal keystrokes back from its inputs.
@@ -929,6 +939,25 @@ class LauncherState extends State<Launcher>
         _ => null,
       };
 
+  Widget _buildWizardlyWorkspace() {
+    return LauncherWizardlyWorkspace(
+      key: _wizardlyKey,
+      query: LauncherQuery.parse(_controller.text).normalized,
+      onQueryChanged: (String rest) {
+        final String text = 'wiz $rest';
+        _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+        _onSearchChanged(_controller.text);
+        _focusSearch();
+      },
+      onSearchRequested: _focusSearch,
+      onExit: () {
+        _controller.clear();
+        _onSearchChanged('');
+        _focusSearch();
+      },
+    );
+  }
+
   Widget _buildMarketWorkspace() {
     final bool crypto = _searchMode == LauncherSearchMode.cryptoMarket;
     final String prefix = crypto ? 'crypto ' : 'stock ';
@@ -1058,6 +1087,8 @@ class LauncherState extends State<Launcher>
             _musicPlayerKey.currentState?.submit();
           } else if (_marketWorkspaceKey != null) {
             _marketWorkspaceKey!.currentState?.submit();
+          } else if (_searchMode == LauncherSearchMode.wizardly) {
+            _wizardlyKey.currentState?.submit();
           } else if (_searchMode == LauncherSearchMode.themeSettings) {
             _themePanelKey.currentState?.focusDesigns();
           } else {
@@ -1104,6 +1135,8 @@ class LauncherState extends State<Launcher>
                 )
               else if (_marketWorkspaceKey != null)
                 Expanded(child: _buildMarketWorkspace())
+              else if (_searchMode == LauncherSearchMode.wizardly)
+                Expanded(child: _buildWizardlyWorkspace())
               else if (_searchMode == LauncherSearchMode.musicPlayer)
                 Expanded(
                   child: LauncherMusicPlayer(
@@ -1407,6 +1440,8 @@ class LauncherState extends State<Launcher>
           if ((event.buttons & kBackMouseButton) == 0) return;
           if (_searchMode == LauncherSearchMode.musicPlayer) {
             _musicPlayerKey.currentState?.navigateBack();
+          } else if (_searchMode == LauncherSearchMode.wizardly) {
+            _wizardlyKey.currentState?.navigateBack();
           } else {
             _marketWorkspaceKey?.currentState?.navigateBack();
           }

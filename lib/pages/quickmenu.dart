@@ -674,7 +674,7 @@ class QuickMenuState extends State<QuickMenu> with WindowListener, QuickMenuTrig
     if (user.hideTabameOnUnfocus &&
         QuickMenuFunctions.isQuickMenuVisible &&
         Globals.quickMenuPage == QuickMenuPage.quickMenu &&
-        !QuickMenuFunctions.keepOpen) {
+        !QuickMenuFunctions.isHeldOpen) {
       // Added Date to block quick flash.
       if (DateTime.now().millisecondsSinceEpoch - QuickMenuFunctions.shownTime > 300) {
         QuickMenuFunctions.hideQuickMenu();

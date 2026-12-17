@@ -51,6 +51,7 @@ class FancyShotButton extends StatelessWidget {
       ),
       onTap: available
           ? () async {
+              FancyShotCaptureWidget.rememberFocus();
               if (QuickMenuFunctions.isQuickMenuVisible) {
                 await QuickMenuFunctions.hideQuickMenu();
               }

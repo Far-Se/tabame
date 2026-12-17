@@ -25,6 +25,9 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
     if (_searchMode == LauncherSearchMode.themeSettings && _activePlugin == null) {
       return _themePanelKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
     }
+    if (_searchMode == LauncherSearchMode.wizardly && _activePlugin == null) {
+      return _wizardlyKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
+    }
 
     if (event is KeyDownEvent || event is KeyRepeatEvent) {
       if (event is KeyDownEvent &&

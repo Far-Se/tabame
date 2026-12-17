@@ -4,9 +4,9 @@ import 'dart:io';
 import '../../platform/file_picker_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../models/settings.dart';
+import '../../models/wizardly/rename_rules.dart';
 import '../../pages/interface.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/mouse_scroll_widget.dart';
@@ -50,6 +50,10 @@ class FileNameWidgetState extends State<FileNameWidget> {
     final Color accent = Design.accent;
     final Color background = Design.background;
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
+    final RenamePlan plan =
+        planRenames(loadedFiles.reversed.toList(), filters, excluded: excludedFiles.toSet());
+    filtersError = plan.invalidRules.toList();
+    totalMatched = plan.matches;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
@@ -63,7 +67,7 @@ class FileNameWidgetState extends State<FileNameWidget> {
           _buildFilterSection(accent, onSurface),
           if (filesHaveBeenLoaded) ...<Widget>[
             const SizedBox(height: 12),
-            _buildResultsSection(accent, onSurface, background),
+            _buildResultsSection(plan, accent, onSurface, background),
           ],
         ],
       ),
@@ -298,20 +302,7 @@ class FileNameWidgetState extends State<FileNameWidget> {
                   tooltip: "Load month names",
                   accent: accent,
                   onTap: () {
-                    filter.replaceList = <List<String>>[
-                      <String>["01", DateFormat('MMMM').format(DateTime.parse("2022-01-01"))],
-                      <String>["02", DateFormat('MMMM').format(DateTime.parse("2022-02-01"))],
-                      <String>["03", DateFormat('MMMM').format(DateTime.parse("2022-03-01"))],
-                      <String>["04", DateFormat('MMMM').format(DateTime.parse("2022-04-01"))],
-                      <String>["05", DateFormat('MMMM').format(DateTime.parse("2022-05-01"))],
-                      <String>["06", DateFormat('MMMM').format(DateTime.parse("2022-06-01"))],
-                      <String>["07", DateFormat('MMMM').format(DateTime.parse("2022-07-01"))],
-                      <String>["08", DateFormat('MMMM').format(DateTime.parse("2022-08-01"))],
-                      <String>["09", DateFormat('MMMM').format(DateTime.parse("2022-09-01"))],
-                      <String>["10", DateFormat('MMMM').format(DateTime.parse("2022-10-01"))],
-                      <String>["11", DateFormat('MMMM').format(DateTime.parse("2022-11-01"))],
-                      <String>["12", DateFormat('MMMM').format(DateTime.parse("2022-12-01"))],
-                    ];
+                    filter.replaceList = RenameRule.monthNames();
                     setState(() {});
                   },
                 ),
@@ -419,24 +410,10 @@ class FileNameWidgetState extends State<FileNameWidget> {
     );
   }
 
-  Widget _buildResultsSection(Color accent, Color onSurface, Color background) {
-    totalMatched = 0;
-    final Set<String> previewNames = <String>{};
-    final Map<String, int> nextIncrementByName = <String, int>{};
-    final List<_RenamePreview> previews = loadedFiles.reversed.map((String loadedFile) {
-      final _RenamePreview originalPreview = _previewForFile(loadedFile);
-      final String uniqueName = _uniquePreviewName(originalPreview.newName, previewNames, nextIncrementByName);
-      previewNames.add(uniqueName.toLowerCase());
-      return _RenamePreview(
-        fullPath: originalPreview.fullPath,
-        oldName: originalPreview.oldName,
-        newName: uniqueName,
-        isSelected: originalPreview.isSelected,
-      );
-    }).toList();
-    final int changedCount = previews.where((_RenamePreview preview) => preview.oldName != preview.newName).length;
-    final int selectedCount =
-        previews.where((_RenamePreview preview) => preview.isSelected && preview.oldName != preview.newName).length;
+  Widget _buildResultsSection(RenamePlan plan, Color accent, Color onSurface, Color background) {
+    final List<RenamePreview> previews = plan.previews;
+    final int changedCount = plan.changedCount;
+    final int selectedCount = plan.selectedCount;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -465,7 +442,7 @@ class FileNameWidgetState extends State<FileNameWidget> {
                 onPressed: selectedCount == 0
                     ? null
                     : () {
-                        for (final _RenamePreview preview in previews) {
+                        for (final RenamePreview preview in previews) {
                           if (!preview.isSelected || preview.oldName == preview.newName) continue;
                           renameFile(preview.fullPath, preview.newName);
                         }
@@ -523,7 +500,7 @@ class FileNameWidgetState extends State<FileNameWidget> {
           ),
           const SizedBox(height: 8),
           ...previews.map(
-            (_RenamePreview preview) => Padding(
+            (RenamePreview preview) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: ListTileFile(
                 checkbox: preview.isSelected,
@@ -666,86 +643,12 @@ class FileNameWidgetState extends State<FileNameWidget> {
     if (mounted) setState(() {});
   }
 
-  _RenamePreview _previewForFile(String loadedFile) {
-    final String file = loadedFile.replaceFirst("${Directory(loadedFile).parent.path}\\", "");
-    final String newFile = getNewFileName(file);
-    return _RenamePreview(
-      fullPath: loadedFile,
-      oldName: file,
-      newName: newFile,
-      isSelected: !excludedFiles.contains(loadedFile),
-    );
-  }
-
-  String _uniquePreviewName(String name, Set<String> previewNames, Map<String, int> nextIncrementByName) {
-    final String normalizedName = name.toLowerCase();
-    if (!previewNames.contains(normalizedName)) {
-      nextIncrementByName[normalizedName] = 1;
-      return name;
-    }
-
-    int increment = nextIncrementByName[normalizedName] ?? 1;
-    String uniqueName = _nameWithIncrement(name, increment);
-    while (previewNames.contains(uniqueName.toLowerCase())) {
-      increment++;
-      uniqueName = _nameWithIncrement(name, increment);
-    }
-    nextIncrementByName[normalizedName] = increment + 1;
-    return uniqueName;
-  }
-
-  String _nameWithIncrement(String name, int increment) {
-    final int extensionIndex = name.lastIndexOf('.');
-    if (extensionIndex <= 0) return "$name ($increment)";
-
-    return "${name.substring(0, extensionIndex)} ($increment)${name.substring(extensionIndex)}";
-  }
-
   void renameFile(String fullPathFile, String newName) {
-    final String path = Directory(fullPathFile).parent.path;
-    final File file = File(fullPathFile);
-    if (file.existsSync()) file.renameSync("$path\\$newName");
-    loadedFiles[loadedFiles.indexOf(fullPathFile)] = "$path\\$newName";
-  }
-
-  String getNewFileName(String file) {
-    String newFile = file;
-    int fIndex = 0;
-    for (Filter filter in filters) {
-      if (filter.search.isEmpty) continue;
-      try {
-        final RegExp regex = RegExp(filter.search);
-        if (regex.hasMatch(newFile)) {
-          totalMatched++;
-          newFile = newFile.replaceAllMapped(regex, (Match match) {
-            String newString = "";
-            if (filter.listReplace) {
-              newString = match[0]!;
-              for (int i = 1; i < match.groupCount + 1; i++) {
-                final Iterable<List<String>> e =
-                    filter.replaceList.where((List<String> element) => element[0] == match[i]);
-                if (e.isNotEmpty) {
-                  final String replaced = e.first[1];
-                  newString = newString.replaceAll(match[1]!, replaced);
-                }
-              }
-            } else {
-              newString = filter.replace;
-              for (int i = 1; i < match.groupCount + 1; i++) {
-                newString = newString.replaceAll("\$$i", match[i]!);
-              }
-            }
-            return newString;
-          });
-        }
-        if (filtersError.contains(fIndex)) filtersError.remove(fIndex);
-      } catch (e) {
-        if (!filtersError.contains(fIndex)) filtersError.add(fIndex);
-      }
-
-      fIndex++;
+    try {
+      loadedFiles[loadedFiles.indexOf(fullPathFile)] = renameFileInPlace(fullPathFile, newName);
+    } on FileSystemException catch (error) {
+      infoText = "Could not rename ${fullPathFile.split(Platform.pathSeparator).last}: ${error.osError?.message ?? error.message}";
     }
-    return newFile;
   }
 }
 
@@ -845,31 +748,4 @@ class ListTileFileState extends State<ListTileFile> {
   }
 }
 
-class _RenamePreview {
-  final String fullPath;
-  final String oldName;
-  final String newName;
-  final bool isSelected;
-
-  const _RenamePreview({
-    required this.fullPath,
-    required this.oldName,
-    required this.newName,
-    required this.isSelected,
-  });
-}
-
-class Filter {
-  String search;
-  String? _replace;
-  String get replace => _replace!;
-  set replace(String val) => _replace = val;
-  bool listReplace = false;
-  List<List<String>>? _replaceList;
-  List<List<String>> get replaceList => _replaceList ?? <List<String>>[];
-  set replaceList(List<List<String>> val) => _replaceList = val;
-  Filter({required this.search, String? replace, this.listReplace = false, List<List<String>>? replaceList}) {
-    _replaceList = replaceList ?? <List<String>>[];
-    _replace = replace ?? "";
-  }
-}
+typedef Filter = RenameRule;

@@ -174,7 +174,7 @@ class TaskBarState extends State<TaskBar> with QuickMenuTriggers, TabameListener
     _mainTimer?.cancel();
     _mainTimer = Timer.periodic(kTimerInterval, (Timer timer) {
       if (_keepFetching) {
-        if (GetForegroundWindow() != Win32.hWnd && user.hideTabameOnUnfocus && !QuickMenuFunctions.keepOpen) {
+        if (GetForegroundWindow() != Win32.hWnd && user.hideTabameOnUnfocus && !QuickMenuFunctions.isHeldOpen) {
           if (DateTime.now().millisecondsSinceEpoch - QuickMenuFunctions.shownTime > 400) {
             _keepFetching = false;
             QuickMenuFunctions.hideQuickMenu();

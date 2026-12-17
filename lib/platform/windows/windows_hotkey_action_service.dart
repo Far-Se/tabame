@@ -105,6 +105,7 @@ class WindowsHotkeyActionService extends HotkeyActionService {
           WinUtils.startTabame(closeCurrent: false, arguments: '-screenCapture');
           return;
         }
+        FancyShotCaptureWidget.rememberFocus();
         Globals.quickMenuPage = QuickMenuPage.fancyShotLive;
         QuickMenuFunctions.refreshQuickMenu();
       },
@@ -113,6 +114,7 @@ class WindowsHotkeyActionService extends HotkeyActionService {
           WinUtils.startTabame(closeCurrent: false, arguments: '-screenCapture -frozen');
           return;
         }
+        FancyShotCaptureWidget.rememberFocus();
         Globals.quickMenuPage = QuickMenuPage.fancyShotFreeze;
         await FancyShotCaptureWidget.captureScreenshots();
         QuickMenuFunctions.refreshQuickMenu();

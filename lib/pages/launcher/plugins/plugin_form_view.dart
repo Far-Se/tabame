@@ -7,7 +7,6 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../../../platform/file_picker_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../../../models/settings.dart';
 import '../../../platform/app_catalog_service.dart';
@@ -94,7 +93,6 @@ class _PluginFormViewState extends State<PluginFormView> {
   final Map<String, String> _localErrors = <String, String>{};
 
   final FocusNode _firstFieldFocus = FocusNode();
-  bool _pathPickerWasAlwaysOnTop = true;
 
   @override
   void initState() {
@@ -615,33 +613,22 @@ class _PluginFormViewState extends State<PluginFormView> {
     _fieldChanged(field);
   }
 
-  // @override
-  // void onWindowFocus() {
-  //   if (_pathPickerOpen) {
-  //     unawaited(WindowManager.instance.setAlwaysOnTop(_pathPickerWasAlwaysOnTop));
-  //   }
-  // }
-
+  /// The picker service keeps the Launcher visible and drops always-on-top
+  /// while the native dialog is open.
   Future<void> _pickPath(PluginFormField field) async {
     List<String>? results;
-    try {
-      _pathPickerWasAlwaysOnTop = await WindowManager.instance.isAlwaysOnTop();
-      await WindowManager.instance.setAlwaysOnTop(false);
-      if (field.type == 'folderpicker') {
-        final DirectoryPicker picker = DirectoryPicker()..title = field.label;
-        final String? path = picker.getDirectory()?.path;
-        if (path != null) results = <String>[path];
+    if (field.type == 'folderpicker') {
+      final DirectoryPicker picker = DirectoryPicker()..title = field.label;
+      final String? path = picker.getDirectory()?.path;
+      if (path != null) results = <String>[path];
+    } else {
+      final OpenFilePicker picker = OpenFilePicker()..title = field.label;
+      if (field.multiple || field.type == 'dropzone') {
+        results = picker.getFiles().map((File file) => file.path).toList(growable: false);
       } else {
-        final OpenFilePicker picker = OpenFilePicker()..title = field.label;
-        if (field.multiple || field.type == 'dropzone') {
-          results = picker.getFiles().map((File file) => file.path).toList(growable: false);
-        } else {
-          final File? file = picker.getFile();
-          if (file != null) results = <String>[file.path];
-        }
+        final File? file = picker.getFile();
+        if (file != null) results = <String>[file.path];
       }
-    } finally {
-      await WindowManager.instance.setAlwaysOnTop(_pathPickerWasAlwaysOnTop);
     }
     if (results == null || results.isEmpty) return;
     _acceptPaths(field, results);

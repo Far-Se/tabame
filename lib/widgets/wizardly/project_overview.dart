@@ -1,5 +1,4 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'dart:async';
 import 'dart:io';
 
 import '../../platform/file_picker_service.dart';
@@ -7,167 +6,16 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
-import 'package:zip_flutter/zip_flutter.dart';
 
 import '../../models/classes/boxes.dart';
-import '../../platform/app_paths.dart';
+import '../../models/wizardly/project_analysis.dart';
+import '../../models/wizardly/repo_download.dart';
 import '../../models/settings.dart';
 import '../../models/win32/win_utils.dart';
 import '../widgets/checkbox_widget.dart';
 import '../widgets/custom_tooltip.dart';
 import '../widgets/popup_dialog.dart';
 
-// -----------------------------------------
-// DATA CLASSES
-// -----------------------------------------
-
-class ProjectAnalysisArgs {
-  final String folder;
-  final String included;
-  final String excluded;
-  final bool useGitIgnore;
-  final bool useCloc;
-
-  ProjectAnalysisArgs({
-    required this.folder,
-    required this.included,
-    required this.excluded,
-    required this.useGitIgnore,
-    required this.useCloc,
-  });
-}
-
-class ProjectAnalysisResult {
-  final List<ProjectFile> files;
-  final int totalLines;
-  final int totalCode;
-  final int totalComments;
-  final int totalEmpty;
-  final int totalNonCode;
-  final int totalChars;
-  final List<List<String>> programmingLanguages;
-
-  ProjectAnalysisResult({
-    required this.files,
-    required this.totalLines,
-    required this.totalCode,
-    required this.totalComments,
-    required this.totalEmpty,
-    required this.totalNonCode,
-    required this.totalChars,
-    required this.programmingLanguages,
-  });
-
-  double get commentDensity => totalLines > 0 ? (totalComments / totalLines) * 100 : 0;
-  double get codeIntensity => totalLines > 0 ? totalChars / totalLines : 0;
-  double get avgLinesPerFile => files.isNotEmpty ? totalLines / files.length : 0;
-  double get compactedLines => totalChars / 70;
-}
-
-class TotalCode {
-  int lines = 0;
-  int comments = 0;
-  int code = 0;
-  int empty = 0;
-  int nonCode = 0;
-  int characters = 0;
-  double get compactedLines => characters / 70;
-  @override
-  String toString() {
-    return 'TotalCode(lines: $lines, comments: $comments, code: $code, empty: $empty, nonCode: $nonCode, characters: $characters)';
-  }
-}
-
-class ProjectFile {
-  String path;
-  String name;
-  String ext;
-  TotalCode total;
-  ProjectFile({
-    required this.path,
-    required this.name,
-    required this.ext,
-    required this.total,
-  });
-
-  @override
-  String toString() => 'ProjectFile(path: $path, name: $name, total: $total)';
-}
-
-class MultiLineComment {
-  String multiCommentStart;
-  String multiCommentEnd;
-  MultiLineComment(this.multiCommentStart, this.multiCommentEnd);
-}
-
-Map<String, MultiLineComment> multiLineComment = <String, MultiLineComment>{
-  "htm": MultiLineComment("<!--", "-->"),
-  "html": MultiLineComment("<!--", "-->"),
-  "ruby": MultiLineComment("=begin", "=end"),
-  "ps1": MultiLineComment("<#", "#>"),
-  "hs": MultiLineComment("{-", "-}"),
-  "lhs": MultiLineComment("{-", "-}"),
-  "pas": MultiLineComment("(*", "*)"),
-  "cpp": MultiLineComment("/*", "*/"),
-  "dart": MultiLineComment("/*", "*/"),
-  "js": MultiLineComment("/*", "*/"),
-  "css": MultiLineComment("/*", "*/"),
-  "java": MultiLineComment("/*", "*/"),
-  "go": MultiLineComment("/*", "*/"),
-  "rs": MultiLineComment("/*", "*/"),
-};
-
-extension DecimalFormat on int {
-  String get decimal => NumberFormat.decimalPattern().format(this);
-}
-
-List<String> _parseCsvRow(String line) {
-  final List<String> values = <String>[];
-  final StringBuffer current = StringBuffer();
-  bool inQuotes = false;
-
-  for (int i = 0; i < line.length; i++) {
-    final String char = line[i];
-    if (char == '"') {
-      if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
-        current.write('"');
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (char == ',' && !inQuotes) {
-      values.add(current.toString());
-      current.clear();
-    } else {
-      current.write(char);
-    }
-  }
-
-  values.add(current.toString());
-  return values;
-}
-
-String _normalizeProjectPath(String folder, String path) {
-  String normalized = path.trim().replaceAll('/', r'\');
-  final String normalizedFolder = folder.trim().replaceAll('/', r'\');
-  if (normalized.startsWith('.\\')) normalized = normalized.substring(2);
-  if (normalized.toLowerCase().startsWith(normalizedFolder.toLowerCase())) {
-    normalized = normalized.substring(normalizedFolder.length);
-  }
-  while (normalized.startsWith(r'\')) {
-    normalized = normalized.substring(1);
-  }
-  return normalized;
-}
-
-List<String> _splitProjectSetting(String setting) {
-  final List<String> caca =
-      setting.split(';').map((String value) => value.trim()).where((String value) => value.isNotEmpty).toList();
-  return caca;
-}
 
 class _DelimitedChipInput extends StatefulWidget {
   final String label;
@@ -194,7 +42,7 @@ class _DelimitedChipInputState extends State<_DelimitedChipInput> {
   @override
   void initState() {
     super.initState();
-    _items = _splitProjectSetting(widget.value);
+    _items = splitProjectSetting(widget.value);
     _entryController = TextEditingController();
     _entryFocusNode = FocusNode()..addListener(_onFocusChanged);
   }
@@ -203,12 +51,12 @@ class _DelimitedChipInputState extends State<_DelimitedChipInput> {
   void didUpdateWidget(_DelimitedChipInput oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value && widget.value != _currentValue) {
-      _items = _splitProjectSetting(widget.value);
+      _items = splitProjectSetting(widget.value);
       _entryController.clear();
     }
   }
 
-  String get _currentValue => <String>{..._items, ..._splitProjectSetting(_entryController.text)}.join(';');
+  String get _currentValue => <String>{..._items, ...splitProjectSetting(_entryController.text)}.join(';');
 
   void _onFocusChanged() {
     setState(() {});
@@ -217,7 +65,7 @@ class _DelimitedChipInputState extends State<_DelimitedChipInput> {
   void _onEntryChanged(String value) {
     if (value.contains(';')) {
       _entryController.clear();
-      _addItems(_splitProjectSetting(value));
+      _addItems(splitProjectSetting(value));
       return;
     }
 
@@ -226,7 +74,7 @@ class _DelimitedChipInputState extends State<_DelimitedChipInput> {
 
   void _commitEntry(String value) {
     _entryController.clear();
-    _addItems(_splitProjectSetting(value));
+    _addItems(splitProjectSetting(value));
     _entryFocusNode.requestFocus();
   }
 
@@ -331,421 +179,6 @@ class _DelimitedChipInputState extends State<_DelimitedChipInput> {
   }
 }
 
-bool _isSimpleClocDirExclude(String pattern) {
-  return RegExp(r'^[\w .-]+$').hasMatch(pattern) && !pattern.contains('.');
-}
-
-bool _isSimpleClocExtension(String pattern) {
-  String ext = pattern.trim();
-  if (ext.startsWith('.')) ext = ext.substring(1);
-  return RegExp(r'^[A-Za-z0-9_+#-]+$').hasMatch(ext);
-}
-
-List<String> _buildClocArguments(ProjectAnalysisArgs args) {
-  final List<String> arguments = <String>[
-    args.folder,
-    '--by-file',
-    '--csv',
-  ];
-
-  final List<String> includeExtensions = _splitProjectSetting(args.included)
-      .map((String ext) => ext.startsWith('.') ? ext.substring(1) : ext)
-      .where(_isSimpleClocExtension)
-      .toList();
-  if (includeExtensions.isNotEmpty) {
-    arguments.add('--include-ext=${includeExtensions.join(',')}');
-  }
-
-  final List<String> excludePatterns = _splitProjectSetting(args.excluded);
-  final List<String> excludeDirs = excludePatterns.where(_isSimpleClocDirExclude).toList();
-  if (excludeDirs.isNotEmpty) {
-    arguments.add('--exclude-dir=${excludeDirs.join(',')}');
-  }
-
-  final List<String> notMatchFilePatterns = <String>[r'(test|spec)\.js$'];
-  notMatchFilePatterns.addAll(excludePatterns.where((String pattern) => !_isSimpleClocDirExclude(pattern)));
-  arguments.add('--not-match-f=${notMatchFilePatterns.join('|')}');
-
-  return arguments;
-}
-
-bool _matchesProjectFilters(String folder, String filePath, String includedSetting, String excludedSetting) {
-  final String normalizedFolder = folder.replaceAll('/', r'\');
-  final String normalizedFile = filePath.replaceAll('/', r'\');
-  final String absoluteFile = normalizedFile.toLowerCase().startsWith(normalizedFolder.toLowerCase())
-      ? normalizedFile
-      : '$normalizedFolder\\$normalizedFile';
-  final String fileName = normalizedFile.split(r'\').last;
-  final List<String> included = _splitProjectSetting(includedSetting);
-  final List<String> excluded = _splitProjectSetting(excludedSetting);
-
-  for (String exclude in excluded) {
-    String testExclude = exclude;
-    if (testExclude.startsWith('^')) {
-      testExclude = testExclude.substring(1);
-      if (absoluteFile.contains(RegExp(r"\\" + testExclude + r"[^\\]*\\", caseSensitive: false))) {
-        return false;
-      }
-    } else if (testExclude.startsWith("/") || testExclude.startsWith(r"\\")) {
-      testExclude = testExclude.substring(testExclude.startsWith("/") ? 1 : 2);
-      if (absoluteFile
-          .replaceFirst(normalizedFolder, '')
-          .contains(RegExp(r"^\\" + testExclude + r"[^\\]*\\", caseSensitive: false))) {
-        return false;
-      }
-    } else if (absoluteFile.contains(RegExp(r"[^\\]" + testExclude + r"[^\\]*\\", caseSensitive: false))) {
-      return false;
-    } else if (RegExp(testExclude, caseSensitive: false).hasMatch(absoluteFile)) {
-      return false;
-    }
-  }
-
-  if (included.isEmpty) return true;
-  for (final String include in included) {
-    if (fileName.contains(RegExp("$include\$", caseSensitive: false))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-Future<ProjectAnalysisResult> _analyzeProjectWithCloc(ProjectAnalysisArgs args) async {
-  final ProcessResult clocResult = await _runCloc(
-    args.folder,
-    _buildClocArguments(args),
-  );
-
-  if (clocResult.exitCode != 0) {
-    final String error = clocResult.stderr.toString().trim();
-    throw Exception(error.isEmpty ? 'cloc exited with code ${clocResult.exitCode}' : error);
-  }
-
-  final List<ProjectFile> projectFiles = <ProjectFile>[];
-  final List<String> lines = clocResult.stdout.toString().split(RegExp(r'\r?\n'));
-
-  for (final String line in lines) {
-    if (line.trim().isEmpty) continue;
-    final List<String> row = _parseCsvRow(line);
-    if (row.length < 5) continue;
-
-    final String language = row[0].trim();
-    if (language.isEmpty || language.toLowerCase() == 'language' || language.toUpperCase() == 'SUM') continue;
-
-    final int? blank = int.tryParse(row[row.length - 3].trim());
-    final int? comments = int.tryParse(row[row.length - 2].trim());
-    final int? code = int.tryParse(row[row.length - 1].trim());
-    if (blank == null || comments == null || code == null) continue;
-
-    final String filePath = _normalizeProjectPath(args.folder, row.sublist(1, row.length - 3).join(','));
-    if (filePath.isEmpty) continue;
-    if (!_matchesProjectFilters(args.folder, filePath, args.included, args.excluded)) continue;
-
-    final String fileName = filePath.split(r'\').last;
-    final String fileExtension =
-        fileName.contains('.') ? fileName.split('.').last.toLowerCase() : language.toLowerCase();
-    final TotalCode total = TotalCode()
-      ..empty = blank
-      ..comments = comments
-      ..code = code
-      ..lines = blank + comments + code;
-
-    try {
-      final File file = File('${args.folder}\\$filePath');
-      if (file.existsSync()) {
-        total.characters = file.readAsLinesSync().fold<int>(0, (int sum, String line) => sum + line.trim().length);
-      }
-    } catch (_) {}
-
-    projectFiles.add(ProjectFile(name: fileName, path: filePath, ext: fileExtension, total: total));
-  }
-
-  projectFiles.sort((ProjectFile a, ProjectFile b) => b.total.lines.compareTo(a.total.lines));
-
-  int totalComments = 0;
-  int totalLines = 0;
-  int totalCode = 0;
-  int totalEmpty = 0;
-  int totalChars = 0;
-  final Map<String, int> exts = <String, int>{};
-
-  for (final ProjectFile file in projectFiles) {
-    totalComments += file.total.comments;
-    totalLines += file.total.lines;
-    totalCode += file.total.code;
-    totalEmpty += file.total.empty;
-    totalChars += file.total.characters;
-    exts[file.ext] = (exts[file.ext] ?? 0) + file.total.lines;
-  }
-
-  final List<MapEntry<String, int>> extsList = exts.entries.toList();
-  extsList.sort((MapEntry<String, int> a, MapEntry<String, int> b) => b.value.compareTo(a.value));
-
-  return ProjectAnalysisResult(
-    files: projectFiles,
-    totalLines: totalLines,
-    totalCode: totalCode,
-    totalComments: totalComments,
-    totalEmpty: totalEmpty,
-    totalNonCode: 0,
-    totalChars: totalChars,
-    programmingLanguages:
-        extsList.map((MapEntry<String, int> entry) => <String>[entry.key, entry.value.toString()]).toList(),
-  );
-}
-
-Future<ProcessResult> _runCloc(String folder, List<String> arguments) async {
-  final List<String> candidates = <String>[];
-
-  try {
-    final ProcessResult whereResult = await Process.run('where.exe', <String>['cloc']);
-    if (whereResult.exitCode == 0) {
-      candidates.addAll(whereResult.stdout
-          .toString()
-          .split(RegExp(r'\r?\n'))
-          .map((String path) => path.trim())
-          .where((String path) => path.isNotEmpty));
-    }
-  } catch (_) {}
-
-  candidates.add('cloc');
-
-  Object? lastError;
-  ProcessResult? lastResult;
-  for (final String executable in candidates) {
-    try {
-      final bool needsShell = executable.toLowerCase().endsWith('.cmd') || executable.toLowerCase() == 'cloc';
-      final ProcessResult result = await Process.run(
-        executable,
-        arguments,
-        runInShell: needsShell,
-      );
-      if (result.exitCode == 0) return result;
-      lastResult = result;
-    } catch (e) {
-      lastError = e;
-    }
-  }
-
-  if (lastResult != null) return lastResult;
-  throw Exception('Unable to start cloc for "$folder": $lastError');
-}
-
-// -----------------------------------------
-// ISOLATE FUNCTION
-// -----------------------------------------
-Future<ProjectAnalysisResult> _analyzeProjectIsolate(ProjectAnalysisArgs args) async {
-  if (args.useCloc) return _analyzeProjectWithCloc(args);
-
-  final File gitignoreFile = File("${args.folder}\\.gitignore");
-  final List<String> gitIgnore = <String>[];
-  if (args.useGitIgnore && gitignoreFile.existsSync()) {
-    try {
-      final List<String> lines = gitignoreFile.readAsLinesSync();
-      for (String line in lines) {
-        if (line.isEmpty) continue;
-        line = line.trim();
-        if (line.startsWith("#")) continue;
-        line = line.replaceAll(RegExp(r'#.*?$'), '').trim();
-        line = line.replaceAll('**', '*');
-        if (line.startsWith("*")) {
-          if (!line.endsWith("/")) line += "/";
-          line = line.substring(1);
-        } else if (!line.startsWith('/')) {
-          line = "/$line";
-        }
-        line = line.replaceAll('.', r'\.');
-        line = line.replaceAll('*', '.*');
-        line = line.replaceAll('/', r'\\');
-        try {
-          RegExp(line).hasMatch("test");
-          gitIgnore.add(line);
-        } catch (_) {}
-      }
-    } catch (_) {}
-  }
-
-  final List<String> allFiles = <String>[];
-  try {
-    final List<FileSystemEntity> stream = Directory(args.folder).listSync(recursive: true, followLinks: false);
-    for (final FileSystemEntity entity in stream) {
-      if (entity is! File) continue;
-      bool add = true;
-      for (final String gitLine in gitIgnore) {
-        if (RegExp(gitLine).hasMatch(entity.path)) {
-          add = false;
-          break;
-        }
-      }
-      if (add) {
-        allFiles.add(entity.path);
-      }
-    }
-  } catch (_) {}
-
-  final List<String> included = args.included.isNotEmpty ? args.included.split(';') : <String>[];
-  final List<String> excluded = args.excluded.isNotEmpty ? args.excluded.split(';') : <String>[];
-  final List<String> loadedFiles = <String>[];
-
-  for (String file in allFiles) {
-    final String fileDirectory = Directory(file).parent.path;
-    final String fileName = file.replaceAll("$fileDirectory\\", "");
-    final String lowerName = fileName.toLowerCase();
-
-    if (const <String>["svg", "lock", "png", "jpg", "jpeg", "gif", "ico", "exe", "dll", "bin"]
-        .any((String ext) => lowerName.endsWith(".$ext"))) {
-      continue;
-    }
-    if (!fileName.contains('.')) continue;
-
-    bool skip = false;
-    for (String exclude in excluded) {
-      if (exclude.isEmpty) continue;
-      String testExclude = exclude;
-      if (testExclude.startsWith('^')) {
-        testExclude = testExclude.substring(1);
-        if (file.contains(RegExp(r"\\" + testExclude + r"[^\\]*\\", caseSensitive: false))) {
-          skip = true;
-          break;
-        }
-      } else if (testExclude.startsWith("/") || testExclude.startsWith(r"\\")) {
-        testExclude = testExclude.substring(testExclude.startsWith("/") ? 1 : 2);
-        if (file
-            .replaceFirst(args.folder, '')
-            .contains(RegExp(r"^\\" + testExclude + r"[^\\]*\\", caseSensitive: false))) {
-          skip = true;
-          break;
-        }
-      } else if (file.contains(RegExp(r"[^\\]" + testExclude + r"[^\\]*\\", caseSensitive: false))) {
-        skip = true;
-        break;
-      } else {
-        if (RegExp(testExclude, caseSensitive: false).hasMatch(file)) {
-          skip = true;
-          break;
-        }
-      }
-    }
-    if (skip) continue;
-
-    if (included.isNotEmpty) {
-      skip = true;
-      for (String include in included) {
-        if (include.isEmpty) continue;
-        if (fileName.contains(RegExp("$include\$", caseSensitive: false))) {
-          skip = false;
-          break;
-        }
-      }
-      if (skip) continue;
-    }
-
-    loadedFiles.add(file);
-  }
-
-  List<ProjectFile> projectFiles = <ProjectFile>[];
-  int totalComments = 0;
-  int totalLines = 0;
-  int totalCode = 0;
-  int totalEmpty = 0;
-  int totalNonCode = 0;
-  int totalChars = 0;
-
-  for (String file in loadedFiles) {
-    List<String> fileLines;
-    try {
-      fileLines = File(file).readAsLinesSync();
-    } catch (_) {
-      continue;
-    }
-    if (fileLines.isEmpty) continue;
-
-    final String filePath = file.replaceFirst("${args.folder}\\", "");
-    final String fileName = filePath.split(r'\').last;
-    final String fileExtension = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : "txt";
-
-    final TotalCode total = TotalCode();
-    total.lines = fileLines.length;
-
-    bool inMultiComment = false;
-    String multiStart = "/*";
-    String multiEnd = "*/";
-    String singleComment = "//";
-
-    if (multiLineComment.containsKey(fileExtension)) {
-      multiStart = multiLineComment[fileExtension]!.multiCommentStart;
-      multiEnd = multiLineComment[fileExtension]!.multiCommentEnd;
-    }
-
-    if (const <String>["py", "ps1", "pyi", "pyc", "pyd", "pyo", "pyw", "pyz", "rb", "r", "yaml", "yml", "toml"]
-        .contains(fileExtension)) {
-      singleComment = "#";
-    }
-
-    for (String line in fileLines) {
-      final String trimmed = line.trim();
-      total.characters += trimmed.length;
-
-      if (inMultiComment) {
-        total.comments++;
-        if (trimmed.contains(multiEnd)) inMultiComment = false;
-      } else if (trimmed.startsWith(multiStart)) {
-        total.comments++;
-        if (!trimmed.contains(multiEnd)) inMultiComment = true;
-      } else if (trimmed.startsWith(singleComment)) {
-        total.comments++;
-      } else if (trimmed.isEmpty) {
-        total.empty++;
-      } else if (!RegExp(r'\w').hasMatch(trimmed)) {
-        total.nonCode++;
-      } else {
-        total.code++;
-      }
-    }
-
-    int categorized = total.code + total.comments + total.nonCode + total.empty;
-    if (categorized < total.lines) {
-      total.empty += (total.lines - categorized);
-    }
-
-    projectFiles.add(ProjectFile(name: fileName, path: filePath, ext: fileExtension, total: total));
-  }
-
-  projectFiles.sort((ProjectFile a, ProjectFile b) => b.total.lines.compareTo(a.total.lines));
-
-  for (final ProjectFile file in projectFiles) {
-    totalComments += file.total.comments;
-    totalLines += file.total.lines;
-    totalCode += file.total.code;
-    totalEmpty += file.total.empty;
-    totalNonCode += file.total.nonCode;
-    totalChars += file.total.characters;
-  }
-
-  Map<String, int> exts = <String, int>{};
-  for (final ProjectFile file in projectFiles) {
-    if (!exts.containsKey(file.ext)) {
-      exts[file.ext] = file.total.lines;
-    } else {
-      exts[file.ext] = exts[file.ext]! + file.total.lines;
-    }
-  }
-
-  final List<MapEntry<String, int>> extsList = exts.entries.toList();
-  extsList.sort((MapEntry<String, int> a, MapEntry<String, int> b) => b.value.compareTo(a.value));
-  List<List<String>> programmingLanguages =
-      extsList.map((MapEntry<String, int> entry) => <String>[entry.key, entry.value.toString()]).toList();
-
-  return ProjectAnalysisResult(
-    files: projectFiles,
-    totalLines: totalLines,
-    totalCode: totalCode,
-    totalComments: totalComments,
-    totalEmpty: totalEmpty,
-    totalNonCode: totalNonCode,
-    totalChars: totalChars,
-    programmingLanguages: programmingLanguages,
-  );
-}
 
 // -----------------------------------------
 // WIDGET
@@ -833,7 +266,7 @@ class ProjectOverviewWidgetState extends State<ProjectOverviewWidget> {
     );
 
     try {
-      final ProjectAnalysisResult res = await compute(_analyzeProjectIsolate, args);
+      final ProjectAnalysisResult res = await compute(analyzeProject, args);
 
       int i = 0;
       extColors.clear();
@@ -1574,7 +1007,7 @@ class LoadFromGitWidget extends StatefulWidget {
 }
 
 class LoadFromGitWidgetState extends State<LoadFromGitWidget> {
-  final String baseDir = AppPaths.currentPath('projectOverview');
+  final String baseDir = repoDownloadsDirectory;
   String downloadMessage = "Download Project";
   bool isDownloading = false;
   String headerMsg = "Fetch repository content from GitHub or GitLab";
@@ -1603,140 +1036,32 @@ class LoadFromGitWidgetState extends State<LoadFromGitWidget> {
     if (mounted) setState(() {});
   }
 
-  Stream<double> extractWithProgress({
-    required String zipPath,
-    required String destinationPath,
-  }) async* {
-    // 1. Open the zip file in read-only mode
-    final ZipFile zip = ZipFile.open(zipPath, mode: ZipOpenMode.readonly);
-
-    try {
-      // 2. Fetch all entries to know the total count
-      final List<ZipEntry> entries = zip.getAllEntries();
-      final int totalFiles = entries.length;
-
-      if (totalFiles == 0) {
-        yield 1.0;
-        return;
-      }
-
-      // 3. Ensure the destination directory exists
-      final Directory destDir = Directory(destinationPath);
-      if (!await destDir.exists()) {
-        await destDir.create(recursive: true);
-      }
-
-      // 4. Extract each entry sequentially and yield progress// 4. Extract each entry sequentially and yield progress
-      for (int i = 0; i < totalFiles; i++) {
-        final ZipEntry entry = entries[i];
-
-        // Construct the absolute output path for this file/directory
-        final String outputPath = '$destinationPath/${entry.name}';
-
-        // Check if the entry represents a directory
-        if (entry.name.endsWith('/')) {
-          await Directory(outputPath).create(recursive: true);
-        } else {
-          // Ensure parent directory exists for the file
-          final File file = File(outputPath);
-          await file.parent.create(recursive: true);
-
-          // Write the decompressed bytes to disk
-          await file.writeAsBytes(entry.read());
-        }
-
-        // 5. Calculate and yield progress (0.0 to 1.0)
-        double progress = (i + 1) / totalFiles;
-        yield progress;
-      }
-    } finally {
-      // Always close the zip handle to prevent memory leaks or file locking
-      zip.close();
-    }
-  }
-
   void _startDownload() async {
-    final String link = _linkController.text.trim();
-    if (link.isEmpty) return;
-
+    final RepoSource? source = parseRepoLink(_linkController.text);
+    if (source == null) {
+      setState(() => headerMsg = "Invalid or unsupported repository link");
+      return;
+    }
     setState(() {
       isDownloading = true;
       downloadMessage = "Connecting...";
+      headerMsg = "Fetch repository content from GitHub or GitLab";
     });
-
-    String repoUrl = "";
-    if (link.contains("github.com")) {
-      final RegExpMatch? reg = RegExp(r'github\.com/(.*?/.*?)(?:\.git|/|$)', caseSensitive: false).firstMatch(link);
-      if (reg != null) repoUrl = "https://github.com/${reg[1]!}/archive/refs/heads/main.zip";
-    } else if (link.contains("gitlab.com")) {
-      final RegExpMatch? reg = RegExp(r'gitlab\.com/(.*?/.*?)(?:\.git|/|$)', caseSensitive: false).firstMatch(link);
-      if (reg != null) {
-        final String repName = reg[1]!.split('/').last;
-        repoUrl = "https://gitlab.com/${reg[1]!}/-/archive/main/$repName.zip";
-      }
-    }
-
-    if (repoUrl.isEmpty) {
-      setState(() {
-        isDownloading = false;
-        headerMsg = "Invalid or unsupported repository link";
-      });
-      return;
-    }
-
-    final String zipFileName = p.join(baseDir, 'temp_archive.zip');
     try {
-      await _downloadFile(repoUrl, zipFileName, () async {
-        setState(() => downloadMessage = "Extracting...");
-        final Stream<double> extractionStream = extractWithProgress(
-          zipPath: zipFileName,
-          destinationPath: baseDir,
-        );
-        double lastUpdatedProgress = 0.0;
-        await for (final double progress in extractionStream) {
-          if (progress - lastUpdatedProgress >= 0.005 || progress == 1.0) {
-            lastUpdatedProgress = progress;
-            setState(() {
-              downloadMessage = 'Extracting: ${(progress * 100).toStringAsFixed(1)}%';
-            });
-          }
-        }
-
-        _loadLocalSaves();
+      await downloadRepo(source, onProgress: (String status) {
+        if (mounted) setState(() => downloadMessage = status);
+      });
+      _loadLocalSaves();
+    } catch (e) {
+      if (mounted) setState(() => headerMsg = "Download failed: $e");
+    } finally {
+      if (mounted) {
         setState(() {
-          if (File(zipFileName).existsSync()) File(zipFileName).deleteSync();
           isDownloading = false;
           downloadMessage = "Download Project";
         });
-      });
-    } catch (e) {
-      setState(() {
-        isDownloading = false;
-        headerMsg = "Download failed: $e";
-      });
+      }
     }
-  }
-
-  Future<void> _downloadFile(String url, String filename, VoidCallback onDone) async {
-    final http.Client client = http.Client();
-    final http.Request request = http.Request('GET', Uri.parse(url));
-    final http.StreamedResponse response = await client.send(request);
-
-    final List<int> bytes = <int>[];
-    int total = 0;
-    response.stream.listen(
-      (List<int> chunk) {
-        bytes.addAll(chunk);
-        total += chunk.length;
-        if (mounted) {
-          setState(() => downloadMessage = "Downloading: ${(total / 1024 / 1024).toStringAsFixed(1)} MB");
-        }
-      },
-      onDone: () async {
-        await File(filename).writeAsBytes(bytes);
-        onDone();
-      },
-    );
   }
 
   @override
