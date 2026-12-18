@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tabame poster</title>
+<style>
+  :root {
+    --bg: #0d0e0f;
+    --panel: #151719;
+    --line: rgba(255,255,255,.10);
+    --line-strong: rgba(255,255,255,.18);
+    --text: #eceef0;
+    --dim: #8b9298;
+    --lime: #b4dc3c;
+    --red: #ff2a45;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  body { display: grid; place-items: center; min-height: 100vh; }
+
+  .poster {
+    width: 1600px; height: 1000px; position: relative; overflow: hidden;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 40px 40px,
+      var(--bg);
+    background-blend-mode: normal;
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  /* fade grid toward the edges so it reads as texture, not pattern */
+  .poster::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 40% 45%, rgba(13,14,15,.55) 0%, rgba(13,14,15,.96) 85%);
+  }
+  .mono { font-family: "Cascadia Mono", "Consolas", monospace; }
+
+  /* ---------- left column ---------- */
+  .left { position: absolute; left: 64px; top: 56px; width: 620px; z-index: 2; }
+
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .brand img { width: 104px; height: 104px; }
+  .brand h1 {
+    font-size: 108px; line-height: 1; font-weight: 700; letter-spacing: -4px;
+  }
+  .kicker {
+    margin-top: 26px; font-size: 13px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--lime); font-weight: 700;
+  }
+  .lede {
+    margin-top: 12px; font-size: 40px; line-height: 1.12; font-weight: 600; letter-spacing: -1px;
+  }
+  .lede em { font-style: normal; color: var(--dim); }
+  .sub {
+    margin-top: 18px; font-size: 17px; line-height: 1.5; color: var(--dim); max-width: 560px;
+  }
+  .sub b { color: var(--text); font-weight: 600; }
+
+  /* feature list */
+  .features { margin-top: 38px; border-top: 1px solid var(--line-strong); }
+  .row {
+    display: grid; grid-template-columns: 40px 180px 1fr; align-items: baseline;
+    padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 16px;
+  }
+  .row .n { font-size: 12px; color: var(--dim); }
+  .row .t { font-weight: 700; }
+  .row .d { color: var(--dim); }
+  .row:nth-child(1) .t, .row:nth-child(4) .t, .row:nth-child(7) .t { color: var(--lime); }
+  .row:nth-child(3) .t, .row:nth-child(6) .t { color: var(--red); }
+
+  /* ---------- right column ---------- */
+  .frame {
+    position: absolute; z-index: 2; overflow: hidden; border-radius: 12px;
+    border: 1px solid var(--line-strong); box-shadow: 0 30px 60px rgba(0,0,0,.65);
+    background: #1b1d1f;
+  }
+  .frame img { display: block; margin: -4px; width: calc(100% + 8px); }
+  .launcher { left: 744px; top: 70px; width: 800px; }
+  .quick    { left: 1184px; top: 490px; width: 360px; z-index: 3; }
+
+  .tag {
+    position: absolute; z-index: 4; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text); font-weight: 700;
+  }
+  .tag i { font-style: normal; color: var(--lime); margin-right: 8px; }
+  .tag.t1 { left: 744px; top: 44px; }
+  .tag.t2 { left: 1184px; top: 464px; }
+
+  .stats {
+    position: absolute; left: 744px; top: 740px; width: 400px; z-index: 2;
+    display: grid; grid-template-columns: repeat(2, 1fr); border: 1px solid var(--line-strong);
+    background: rgba(21,23,25,.92);
+  }
+  .stat { padding: 14px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stat:nth-child(2n) { border-right: 0; }
+  .stat:nth-last-child(-n+2) { border-bottom: 0; }
+  .stat .v { font-size: 40px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+  .stat .v small { font-size: 15px; letter-spacing: 0; color: var(--dim); margin-left: 4px; font-weight: 600; }
+  .stat .k { margin-top: 7px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+
+  /* ---------- footer ---------- */
+  .foot {
+    position: absolute; left: 64px; right: 56px; bottom: 36px; z-index: 2;
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 16px; border-top: 1px solid var(--line-strong);
+    font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); font-weight: 700;
+  }
+  .foot span b { color: var(--text); }
+  .foot .dot { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <div class="left">
+    <div class="brand">
+      <img src="logo_new.png" alt="">
+      <h1>Tabame</h1>
+    </div>
+
+    <div class="kicker mono">TA·BA·ME &nbsp;/&nbsp; TAskBAr MEnu</div>
+    <p class="lede">The Windows toolbox<br><em>that stays out of your way</em><br>until you press a hotkey.</p>
+    <p class="sub">Started as a taskbar replacement. No flashing icons, no badges, no notifications. Then it grew into a <b>launcher</b>, <b>plugins</b>, <b>screen tools</b>, a <b>vault</b> and a pile of small things used every day. Built by one person, for real use.</p>
+
+    <div class="features">
+      <div class="row"><span class="n mono">01</span><span class="t">QuickMenu</span><span class="d">Windows, audio, media, pinned apps, tray</span></div>
+      <div class="row"><span class="n mono">02</span><span class="t">Launcher</span><span class="d">Files, apps, tabs, bookmarks, prefixes</span></div>
+      <div class="row"><span class="n mono">03</span><span class="t">Plugins</span><span class="d">Extend search with Python, Node or Bun</span></div>
+      <div class="row"><span class="n mono">04</span><span class="t">Screen tools</span><span class="d">Capture, draw, record, spotlight, color pick</span></div>
+      <div class="row"><span class="n mono">05</span><span class="t">QuickSnap</span><span class="d">Snap windows into your own zones</span></div>
+      <div class="row"><span class="n mono">06</span><span class="t">Vault + Authenticator</span><span class="d">Passwords, 2FA, clipboard history</span></div>
+      <div class="row"><span class="n mono">07</span><span class="t">Music &amp; Audio</span><span class="d">Local library, per-app volume</span></div>
+      <div class="row"><span class="n mono">08</span><span class="t">Tasks &amp; Trktivity</span><span class="d">Reminders, page watchers, local tracking</span></div>
+    </div>
+  </div>
+
+  <span class="tag t1 mono"><i>●</i>Launcher &nbsp;·&nbsp; 22 designs</span>
+  <div class="frame launcher"><img src="poster_launcher.png" alt="Tabame launcher"></div>
+
+  <span class="tag t2 mono"><i>●</i>QuickMenu &nbsp;·&nbsp; 28 designs</span>
+  <div class="frame quick"><img src="poster_quickmenu.png" alt="Tabame QuickMenu"></div>
+
+  <div class="stats">
+    <div class="stat"><div class="v">~30<small>MB RAM</small></div><div class="k mono">Idle memory</div></div>
+    <div class="stat"><div class="v">0<small>% CPU</small></div><div class="k mono">Idle load</div></div>
+    <div class="stat"><div class="v">~60<small>MB</small></div><div class="k mono">On disk</div></div>
+    <div class="stat"><div class="v">300k<small>+ lines</small></div><div class="k mono">One developer</div></div>
+  </div>
+
+  <div class="foot mono">
+    <span><b>Windows</b> only</span>
+    <span>Free <span class="dot">/</span> Open source</span>
+    <span>Written in <b>Flutter</b></span>
+    <span>github.com/Far-Se/tabame</span>
+  </div>
+</div>
+</body>
+</html>

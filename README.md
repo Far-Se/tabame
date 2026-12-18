@@ -4,7 +4,7 @@
     <p><em>A taskbar replacement that turned into the Windows toolbox I always wanted.</em></p>
 </div>-->
 
-![promote](https://raw.githubusercontent.com/far-se/tabame/main/resources/poster2.png)
+![promote](https://raw.githubusercontent.com/far-se/tabame/main/resources/poster.svg)
 
 <p align="center">
 
