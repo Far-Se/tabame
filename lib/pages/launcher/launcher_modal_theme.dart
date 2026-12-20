@@ -695,6 +695,7 @@ class LauncherModalHeader extends StatelessWidget {
     required this.title,
     this.subtitle = '',
     this.badgeLabel,
+    this.trailing,
   });
 
   final LauncherModalTokens tokens;
@@ -702,6 +703,9 @@ class LauncherModalHeader extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? badgeLabel;
+
+  /// Placed at the far right, after the badge (e.g. a settings shortcut).
+  final Widget? trailing;
 
   Decoration _chipDecoration() {
     final Color accent = tokens.accent;
@@ -936,6 +940,7 @@ class LauncherModalHeader extends StatelessWidget {
                 ),
               ),
             ),
+          if (trailing != null) ...<Widget>[const SizedBox(width: 8), trailing!],
         ],
       ),
     );

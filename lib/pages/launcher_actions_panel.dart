@@ -41,10 +41,44 @@ import 'launcher_search_models.dart';
 part 'launcher/services/launcher_actions_service.dart';
 
 class ActionsPanelScaffold extends StatefulWidget {
-  const ActionsPanelScaffold({required this.item, this.actions, this.hideLauncherAfterAction = true});
+  const ActionsPanelScaffold({
+    required this.item,
+    this.actions,
+    this.hideLauncherAfterAction = true,
+    this.headerTitle,
+    this.headerSubtitle,
+    this.headerIcon,
+    this.badgeLabel = 'Actions',
+    this.searchHint = 'Search actions...',
+    this.initialActiveIndex = 0,
+    this.actionsBuilder,
+    this.headerSubtitleBuilder,
+    this.headerTrailing,
+  });
   final LauncherSearchResultItem item;
+
+  /// Widget shown at the top right of the header.
+  final Widget? headerTrailing;
   final List<LauncherAction>? actions;
   final bool hideLauncherAfterAction;
+
+  /// Replace the header that is normally derived from [item] (used by menus that
+  /// are not about a result, such as the theme picker).
+  final String? headerTitle;
+  final String? headerSubtitle;
+  final IconData? headerIcon;
+  final String badgeLabel;
+  final String searchHint;
+
+  /// Index highlighted when the panel opens, and scrolled into view.
+  final int initialActiveIndex;
+
+  /// Rebuilds [actions] after a `keepPanelOpen` action has run, so the open
+  /// panel can reflect the change (e.g. the current-theme marker).
+  final List<LauncherAction> Function()? actionsBuilder;
+
+  /// Re-evaluated on every build; overrides [headerSubtitle] when set.
+  final String Function()? headerSubtitleBuilder;
 
   @override
   State<ActionsPanelScaffold> createState() => _ActionsPanelScaffoldState();
@@ -53,7 +87,7 @@ class ActionsPanelScaffold extends StatefulWidget {
 class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
-  int _activeIndex = 0;
+  late int _activeIndex = widget.initialActiveIndex;
   bool _loading = true;
   List<LauncherAction> _actions = <LauncherAction>[];
   final TextEditingController _searchController = TextEditingController();
@@ -82,7 +116,7 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
     super.dispose();
   }
 
-  void _filterActions(String query) {
+  void _filterActions(String query, {bool keepIndex = false}) {
     _query = query.trim().toLowerCase();
 
     // No filter = show everything
@@ -114,6 +148,8 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
     }
 
     _filteredActions = filtered;
+    // The best match is the first one; keep it selected while typing.
+    if (!keepIndex) _activeIndex = 0;
 
     if (_activeIndex >= _filteredActions.length) {
       _activeIndex = _filteredActions.isEmpty ? 0 : _filteredActions.length - 1;
@@ -149,6 +185,11 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
       _filteredActions = List<LauncherAction>.from(actions);
       _loading = false;
     });
+    if (widget.initialActiveIndex > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToActive();
+      });
+    }
   }
 
   QuickLaunchEntry? _quickLaunchEntryFor(LauncherSearchResultItem item) {
@@ -259,6 +300,11 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
     }
 
     await action.onExecute(context);
+    final List<LauncherAction> Function()? rebuild = widget.actionsBuilder;
+    if (action.keepPanelOpen && rebuild != null && mounted) {
+      _actions = rebuild();
+      _filterActions(_searchController.text, keepIndex: true);
+    }
     if (!kDebugMode && widget.hideLauncherAfterAction) QuickMenuFunctions.hideQuickMenu();
   }
 
@@ -291,7 +337,15 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    _ActionsHeader(item: widget.item, tokens: tokens),
+                    _ActionsHeader(
+                      item: widget.item,
+                      tokens: tokens,
+                      title: widget.headerTitle,
+                      subtitle: widget.headerSubtitleBuilder?.call() ?? widget.headerSubtitle,
+                      icon: widget.headerIcon,
+                      badgeLabel: widget.badgeLabel,
+                      trailing: widget.headerTrailing,
+                    ),
                     Divider(height: 1, thickness: 1, color: tokens.onSurface.withAlpha(20)),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -346,7 +400,7 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
                             onChanged: _filterActions,
                             style: tokens.text(fontSize: Design.baseFontSize + 3, color: tokens.onSurface),
                             decoration: InputDecoration(
-                              hintText: 'Search actions...',
+                              hintText: widget.searchHint,
                               hintStyle: tokens.text(
                                 fontSize: Design.baseFontSize + 3,
                                 color: tokens.design == LauncherDesign.thermal ||
@@ -628,20 +682,31 @@ class _ActionsHeader extends StatelessWidget {
   const _ActionsHeader({
     required this.item,
     required this.tokens,
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.badgeLabel = 'Actions',
+    this.trailing,
   });
 
   final LauncherSearchResultItem item;
   final LauncherModalTokens tokens;
+  final String? title;
+  final String? subtitle;
+  final IconData? icon;
+  final String badgeLabel;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    final (IconData icon, String title, String subtitle) = _resolveIdentity();
+    final (IconData itemIcon, String itemTitle, String itemSubtitle) = _resolveIdentity();
     return LauncherModalHeader(
       tokens: tokens,
-      icon: Icon(icon, size: 18, color: tokens.accent),
-      title: title,
-      subtitle: subtitle,
-      badgeLabel: 'Actions',
+      icon: Icon(icon ?? itemIcon, size: 18, color: tokens.accent),
+      title: title ?? itemTitle,
+      subtitle: subtitle ?? itemSubtitle,
+      badgeLabel: badgeLabel,
+      trailing: trailing,
     );
   }
 

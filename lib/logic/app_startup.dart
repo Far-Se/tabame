@@ -90,10 +90,11 @@ class AppStartup {
     Debug.add("Registered All");
   }
 
-  static Future<bool> checkAdminAndRestart({bool launchedAtStartup = false}) async {
+  static Future<bool> checkAdminAndRestart() async {
     if (Globals.isStandaloneLauncher) return false;
+    // Also applies to Windows startup launches (`--startup`): the elevated
+    // replacement inherits the arguments, so it still starts hidden.
     if (kReleaseMode &&
-        !launchedAtStartup &&
         user.runAsAdministrator &&
         !WinUtils.isAdministrator() &&
         !user.args.join(' ').contains('-tryadmin')) {
@@ -101,7 +102,12 @@ class AppStartup {
       user.args.add('-tryadmin');
       WinUtils.closeAllTabameExProcesses();
       Debug.add("Closed all tabame processed");
-      WinUtils.runAsAdmin(Platform.resolvedExecutable, arguments: '"${user.args.join('" "')}"');
+      if (!WinUtils.runAsAdmin(Platform.resolvedExecutable, arguments: '"${user.args.join('" "')}"')) {
+        // UAC declined or unavailable: keep this session running unelevated
+        // instead of exiting and leaving the user without Tabame.
+        Debug.add("Admin restart declined, continuing without elevation");
+        return false;
+      }
       Debug.add("Started New");
       Timer(const Duration(seconds: 1), () {
         Debug.add("Started Close Current");

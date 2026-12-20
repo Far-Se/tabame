@@ -62,7 +62,7 @@ Future<void> main(List<String> arguments) async {
       WidgetsFlutterBinding.ensureInitialized();
       SaveSettings.suppressWrites = !AppPaths.hasSettingsFile;
       await AppStartup.registerServices();
-      if (await AppStartup.checkAdminAndRestart(launchedAtStartup: launchedAtStartup)) return;
+      if (await AppStartup.checkAdminAndRestart()) return;
       await AppUpdateService.applyOnLaunch(arguments);
       AppStartup.registerHooks();
       await AppStartup.setupWindow(arguments, initiallyHidden: launchedAtStartup);

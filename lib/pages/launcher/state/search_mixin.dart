@@ -289,6 +289,12 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         icon: Icons.keyboard_rounded,
       ),
       LauncherInfoResult(
+        id: 'hotkey-ctrl-shift-t',
+        title: 'Ctrl + Shift + T',
+        subtitle: 'Opens the Launcher Themes menu to browse, search and apply a theme',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
         id: 'hotkey-alt-v',
         title: 'Alt + V',
         subtitle: 'Hides the Launcher while keeping its state',

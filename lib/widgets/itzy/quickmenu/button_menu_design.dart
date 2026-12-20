@@ -14,6 +14,7 @@ import '../../../models/globals.dart';
 import '../../../models/win32/win_utils.dart';
 import '../../../platform/app_paths.dart';
 import '../../../models/settings.dart';
+import '../../../models/util/quickmenu_modal.dart';
 import '../../../models/util/theme_colors.dart';
 import '../../interface/theme_setup.dart';
 import '../../widgets/color_picker.dart';
@@ -39,6 +40,17 @@ class QuickMenuDesignButton extends StatelessWidget {
       backdropFilter: false,
     );
   }
+}
+
+/// Opens the same panel as [QuickMenuDesignButton]. When called while the
+/// Launcher is the active page it opens on the Launcher tab.
+Future<void> showQuickMenuDesignPanel(BuildContext context) {
+  return showQuickMenuModal(
+    context: context,
+    heightFactor: 0.9,
+    child: const _QuickMenuDesignPanel(),
+    backdropFilter: false,
+  );
 }
 
 enum _QuickMenuPaletteMode {

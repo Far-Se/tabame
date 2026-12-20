@@ -696,9 +696,12 @@ class WinUtils {
     launchWithExplorer(path, arguments: arguments, workingDirectory: resolvedWorkingDirectory);
   }
 
-  static void runAsAdmin(String link, {String? arguments}) {
-    ShellExecute(
+  /// Launches [link] elevated. Returns false when the launch failed, e.g. the
+  /// user declined the UAC prompt (ShellExecute returns a value <= 32).
+  static bool runAsAdmin(String link, {String? arguments}) {
+    final int result = ShellExecute(
         NULL, TEXT("runas"), TEXT(link), arguments == null ? nullptr : TEXT(arguments), nullptr, SW_SHOWNORMAL);
+    return result > 32;
   }
 
   static void startTabame({bool closeCurrent = false, String? arguments, bool? admin}) {

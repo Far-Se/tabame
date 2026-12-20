@@ -15,6 +15,16 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
       return KeyEventResult.ignored;
     }
 
+    // Works in every launcher mode, including the embedded workspaces below.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyT &&
+        HardwareKeyboard.instance.isControlPressed &&
+        HardwareKeyboard.instance.isShiftPressed &&
+        !HardwareKeyboard.instance.isAltPressed) {
+      _openThemePicker();
+      return KeyEventResult.handled;
+    }
+
     if (_searchMode == LauncherSearchMode.musicPlayer && _activePlugin == null) {
       return _musicPlayerKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
     }
@@ -167,6 +177,106 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
       }
     }
     return KeyEventResult.ignored;
+  }
+
+  /// Ctrl+Shift+T: the Tab actions menu, listing every launcher theme. Arrow
+  /// keys browse, typing filters, Enter applies the highlighted theme.
+  void _openThemePicker() {
+    final List<LauncherDesign> designs = List<LauncherDesign>.of(LauncherDesign.values)
+      ..sort((LauncherDesign a, LauncherDesign b) => a.displayName.compareTo(b.displayName));
+    final LauncherDesign current = user.launcherDesign;
+
+    // Rebuilt after every apply, so the open menu shows the new current theme.
+    List<LauncherAction> buildActions() {
+      final LauncherDesign active = user.launcherDesign;
+      return <LauncherAction>[
+        for (final LauncherDesign design in designs)
+          LauncherAction(
+            label: design.displayName,
+            icon: design == active ? Icons.check_circle_rounded : Icons.palette_outlined,
+            subtitle: design == active ? 'Current theme' : null,
+            keepPanelOpen: true,
+            onExecute: (_) => _applyLauncherDesign(design, refocus: false),
+          ),
+      ];
+    }
+
+    bool openDesignPanel = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => ActionsPanelScaffold(
+        item: const LauncherSearchResultItem.info(LauncherInfoResult(
+          id: 'launcher-theme-picker',
+          title: 'Launcher themes',
+          subtitle: '',
+          icon: Icons.palette_outlined,
+        )),
+        hideLauncherAfterAction: false,
+        headerTitle: 'Launcher themes',
+        headerSubtitleBuilder: () => 'Current: ${user.launcherDesign.displayName}',
+        headerIcon: Icons.palette_outlined,
+        headerTrailing: Builder(
+          builder: (BuildContext context) {
+            final LauncherModalTokens tokens = LauncherModalTokens.of(context);
+            return Tooltip(
+              message: 'Customize colors & theme',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(tokens.controlRadius),
+                onTap: () {
+                  openDesignPanel = true;
+                  Navigator.of(sheetContext).pop();
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: tokens.accent.withAlpha(20),
+                    borderRadius: BorderRadius.circular(tokens.controlRadius),
+                    border: Border.all(color: tokens.accent.withAlpha(60)),
+                  ),
+                  child: Icon(Icons.tune_rounded, size: 16, color: tokens.accent),
+                ),
+              ),
+            );
+          },
+        ),
+        badgeLabel: 'Themes',
+        searchHint: 'Search themes...',
+        initialActiveIndex: designs.indexOf(current).clamp(0, designs.length - 1),
+        actions: buildActions(),
+        actionsBuilder: buildActions,
+      ),
+    ).whenComplete(() {
+      if (!mounted) return;
+      if (openDesignPanel) {
+        // Same panel as the QuickMenu Design action; opens on its Launcher tab.
+        showQuickMenuDesignPanel(context).whenComplete(() {
+          if (mounted && _canFocusLauncher) _requestLauncherFocus();
+        });
+        return;
+      }
+      if (_canFocusLauncher) _requestLauncherFocus();
+    });
+  }
+
+  void _applyLauncherDesign(LauncherDesign design, {bool refocus = true}) {
+    if (!mounted || design == user.launcherDesign) return;
+    unawaited(Boxes.switchLauncherDesign(design));
+    setState(() => _design = design);
+    _onSearchChanged(_controller.text);
+    // The new design replaces the search field. Restore focus after that field
+    // has attached, then retry after the search debounce/rebuild. Skipped while
+    // a menu is still open on top of the launcher; it restores focus on close.
+    if (!refocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _requestLauncherFocus();
+    });
+    Future<void>.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) _requestLauncherFocus();
+    });
   }
 
   /// Lets result browsing remain a real focus mode without making the user

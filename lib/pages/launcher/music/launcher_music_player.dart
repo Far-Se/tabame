@@ -224,12 +224,21 @@ class LauncherMusicPlayerState extends State<LauncherMusicPlayer> {
           _ => MusicServerManager.getMusicDirectory(locationItem.id),
         };
       } else {
-        items = await switch (_section) {
+        List<MusicItem> rootItems = await switch (_section) {
           _MusicSection.artists => MusicServerManager.getArtists(),
           _MusicSection.favorites => MusicServerManager.getStarredSongs(),
           _MusicSection.recent => MusicServerManager.getAlbumListSongs('recent'),
           _ => MusicServerManager.getIndexedFolders(),
         };
+        // A library with a single folder has nothing to choose from: open it directly.
+        // It is not pushed to the history, so Back leaves the library instead of re-opening it.
+        if (_section == _MusicSection.library && rootItems.length == 1 && rootItems.first.isFolder) {
+          final MusicItem onlyFolder = rootItems.first;
+          rootItems = await MusicServerManager.getMusicDirectory(onlyFolder.id);
+          if (!mounted || version != _loadVersion) return;
+          _location = (title: onlyFolder.title, item: onlyFolder, playlistId: null);
+        }
+        items = rootItems;
       }
       if (!mounted || version != _loadVersion) return;
       setState(() {
