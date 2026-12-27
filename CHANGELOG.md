@@ -1,3 +1,33 @@
+# v2.4.0 - 27 Dec 2026
+
+## New Features
+
+- CLI Book now runs commands inside Tabame, with a live console for each run, from QuickMenu or the new `cli ` Launcher view. Stop or rerun a command, or run it again in a folder it ran in before. In the Launcher, text that matches no saved command can be run as typed.
+- Added the `Music Player` to the Launcher (`mp `). Browse and play local or Subsonic music with the same player as QuickMenu.
+- Added `Crypto` and `Stock` watchlists to the Launcher (`crypto `, `stock `). Search by name or ticker, browse market lists, and view quotes and interactive charts from CoinGecko and Yahoo Finance. Add a period like `1y` to set the chart range. Each market keeps its own reorderable watchlist and chart period.
+- Added `Wizardly Tools` to the Launcher (`wiz `): Search Text, Folder Size, Rename Files, Project Overview, Hosts Editor, Context Menu, Wallpapers, and Image Tools. Open a tool directly with its keyword, such as `wiz rename`.
+- Added Launcher theme settings (`$theme`). Switch designs and edit light and dark palettes, fonts, and backdrops with a live preview.
+- Added `Ctrl+Shift+T` in the Launcher to switch designs from a searchable list.
+- Added `Explorer` and `Afterglow` designs for QuickMenu and Launcher.
+
+## Improvements
+
+- The music player in QuickMenu and the Launcher keeps your last 10 queues. Name a queue to keep it permanently.
+- A music library with a single folder opens that folder directly.
+- Stopping a CLI Book command sends `Ctrl+C` first, like a terminal, then ends every process the command started. Commands still running when Tabame closes are ended too.
+- `Run as Administrator` now also applies when Tabame starts with Windows.
+- The Crypto plugin recognizes `XNO` and `NANO` (Nano) without a search lookup.
+
+## Fixes
+
+- Fixed file and folder pickers hiding QuickMenu and the Launcher, or opening behind them.
+- Fixed focus not returning to the previous window after a Fancyshot capture.
+- Fixed message boxes opening without keyboard focus.
+- Fixed Tabame closing when the `Run as Administrator` UAC prompt was declined. It now keeps running without admin rights.
+- Fixed Timezone plugin times for Central Asia Standard Time (Bishkek, Urumqi), which were one hour behind.
+- Fixed Timezone plugin offsets for nine zones, including Caracas, Tehran, and Mexico City, that were 30 to 60 minutes off when timezone data could not be loaded.
+- Fixed the Timezone plugin rejecting an IANA zone written after a time, such as `3 PM America/Sao_Paulo`.
+
 # v2.3.0
 
 ## New Features

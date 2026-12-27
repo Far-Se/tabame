@@ -3,7 +3,7 @@ description: Tabame is a Multi tool App including QuickMenu, Launcher, QuickSnap
 
 publish_to: "none"
 
-version: 2.3.0
+version: 2.4.0
 
 environment:
   sdk: ">=3.4.3 <4.0.0"
@@ -136,7 +136,7 @@ msix_config:
   display_name: Tabame
   publisher_display_name: Far Se
   identity_name: FarSe.Tabame
-  msix_version: 2.0.0.0
+  msix_version: 2.4.0.0
   logo_path: resources/logo_light.png
   capabilities: internetClient
   store: true
