@@ -12,6 +12,7 @@ import 'widgets/capillary_surface.dart';
 import 'widgets/thermal_surface.dart';
 import 'widgets/ground_glass_surface.dart';
 import 'widgets/lodestone_surface.dart';
+import 'widgets/afterglow_surface.dart';
 import 'widgets/agenda_surface.dart';
 import 'widgets/folio_surface.dart';
 import 'widgets/umbra_surface.dart';
@@ -147,6 +148,18 @@ class LauncherModalTokens {
           size: fontSize ?? 14,
           color: color ?? onSurface,
           weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.afterglow => AfterglowTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w500,
+          spacing: letterSpacing ?? 0,
+        ).copyWith(height: height),
+      LauncherDesign.explorer => ExplorerTokens.font(
+          size: fontSize ?? 14,
+          color: color ?? onSurface,
+          weight: fontWeight ?? FontWeight.w400,
           spacing: letterSpacing ?? 0,
         ).copyWith(height: height),
       LauncherDesign.umbra => UmbraTokens.font(
@@ -451,6 +464,8 @@ class LauncherModalFrame extends StatelessWidget {
       LauncherDesign.agenda => Colors.transparent,
       LauncherDesign.folio => Colors.transparent,
       LauncherDesign.umbra => Colors.transparent,
+      LauncherDesign.explorer => Colors.transparent,
+      LauncherDesign.afterglow => Colors.transparent,
       LauncherDesign.capillary => Colors.transparent,
       LauncherDesign.opticalGlass => Colors.transparent,
       LauncherDesign.liquidMetal => Colors.transparent,
@@ -494,6 +509,9 @@ class LauncherModalFrame extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      LauncherDesign.afterglow => <Widget>[
+          _fill(CustomPaint(painter: AfterglowLight(AfterglowTokens.inks))),
         ],
       LauncherDesign.manifesto => <Widget>[
           _fill(
@@ -820,6 +838,18 @@ class LauncherModalHeader extends StatelessWidget {
           color: LodestoneTokens.selection,
           borderRadius: BorderRadius.circular(tokens.controlRadius),
           border: Border.all(color: accent.withValues(alpha: 0.5)),
+        ).withLauncherCorners(),
+      // Lit like the current result.
+      LauncherDesign.afterglow => BoxDecoration(
+          gradient: AfterglowTokens.inks.pill,
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: AfterglowTokens.inks.pillEdge),
+        ).withLauncherCorners(),
+      // A neutral tile with the panel's hairline.
+      LauncherDesign.explorer => BoxDecoration(
+          color: ExplorerTokens.selection,
+          borderRadius: BorderRadius.circular(tokens.controlRadius),
+          border: Border.all(color: ExplorerTokens.inks.hairline),
         ).withLauncherCorners(),
       // The current item's raised pill, edged in the ember.
       LauncherDesign.umbra => BoxDecoration(

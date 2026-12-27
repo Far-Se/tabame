@@ -57,6 +57,8 @@ enum QuickMenuDesigns {
   agenda,
   folio,
   umbra,
+  explorer,
+  afterglow,
   ;
 
   String get displayName => switch (this) {
@@ -127,7 +129,9 @@ enum LauncherDesign {
   rewind,
   agenda,
   folio,
-  umbra;
+  umbra,
+  explorer,
+  afterglow;
 
   String get displayName => switch (this) {
         LauncherDesign.liquidGlass => 'Liquid Glass',
@@ -159,6 +163,7 @@ class DesignSettings {
     int entryFontWeight = 700,
     bool entryFontItalic = false,
     double borderRadius = 10,
+    ThemeCornerShape cornerShape = ThemeCornerShape.squircle,
     double baseFontSize = 10,
   }) {
     return ThemeColors(
@@ -173,6 +178,7 @@ class DesignSettings {
       entryFontWeight: entryFontWeight,
       entryFontItalic: entryFontItalic,
       borderRadius: borderRadius,
+      cornerShape: cornerShape,
       baseFontSize: baseFontSize,
     );
   }
@@ -1075,6 +1081,67 @@ class DesignSettings {
           entryFontFamily: 'Manrope',
           entryFontWeight: 500,
           borderRadius: 16,
+          baseFontSize: 13,
+        ),
+      ),
+      LauncherDesign.explorer.displayName: LauncherDesignThemeSet(
+        // A file manager: near-black slate with one step up for the panel and a
+        // calm blue mark at night; cool paper with a white panel by day. The
+        // design draws in Segoe UI; Open Sans is its closest downloadable font.
+        lightTheme: defaultThemeColors(
+          background: const Color(0xFFECEFF3),
+          textColor: const Color(0xFF1A2129),
+          accentColor: const Color(0xFF2A6CA6),
+          gradientAlpha: 0,
+          uiFontFamily: 'Open Sans',
+          uiFontWeight: 400,
+          entryFontFamily: 'Open Sans',
+          entryFontWeight: 400,
+          borderRadius: 12,
+          cornerShape: ThemeCornerShape.round,
+          baseFontSize: 13,
+        ),
+        darkTheme: defaultThemeColors(
+          background: const Color(0xFF080C11),
+          textColor: const Color(0xFFCDD2D6),
+          accentColor: const Color(0xFF6EA8D9),
+          gradientAlpha: 0,
+          uiFontFamily: 'Open Sans',
+          uiFontWeight: 400,
+          entryFontFamily: 'Open Sans',
+          entryFontWeight: 400,
+          borderRadius: 12,
+          cornerShape: ThemeCornerShape.round,
+          baseFontSize: 13,
+        ),
+      ),
+      LauncherDesign.afterglow.displayName: LauncherDesignThemeSet(
+        // Black glass under one warm lamp at night; by day the same light on
+        // warm paper, with the orange deepened so it still reads as ink.
+        lightTheme: defaultThemeColors(
+          background: const Color(0xFFF6F2EE),
+          textColor: const Color(0xFF1D1613),
+          accentColor: const Color(0xFFB3430C),
+          gradientAlpha: 0,
+          uiFontFamily: 'Onest',
+          uiFontWeight: 500,
+          entryFontFamily: 'Onest',
+          entryFontWeight: 500,
+          borderRadius: 18,
+          cornerShape: ThemeCornerShape.round,
+          baseFontSize: 13,
+        ),
+        darkTheme: defaultThemeColors(
+          background: const Color(0xFF090909),
+          textColor: const Color(0xFFF5F2F0),
+          accentColor: const Color(0xFFF2641A),
+          gradientAlpha: 0,
+          uiFontFamily: 'Onest',
+          uiFontWeight: 500,
+          entryFontFamily: 'Onest',
+          entryFontWeight: 500,
+          borderRadius: 18,
+          cornerShape: ThemeCornerShape.round,
           baseFontSize: 13,
         ),
       ),
@@ -2447,6 +2514,66 @@ class DesignSettings {
           entryFontFamily: 'Manrope',
           entryFontWeight: 500,
           borderRadius: 16,
+          baseFontSize: 11,
+        ),
+      ),
+      QuickMenuDesigns.explorer.displayName: QMDesignThemeSet(
+        // A file manager: near-black slate with one step up for the panel and a
+        // calm blue mark at night; cool paper with a white panel by day.
+        lightTheme: defaultThemeColors(
+          background: const Color(0xFFECEFF3),
+          textColor: const Color(0xFF1A2129),
+          accentColor: const Color(0xFF2A6CA6),
+          gradientAlpha: 0,
+          uiFontFamily: 'Open Sans',
+          uiFontWeight: 400,
+          entryFontFamily: 'Open Sans',
+          entryFontWeight: 400,
+          borderRadius: 12,
+          cornerShape: ThemeCornerShape.round,
+          baseFontSize: 11,
+        ),
+        darkTheme: defaultThemeColors(
+          background: const Color(0xFF080C11),
+          textColor: const Color(0xFFCDD2D6),
+          accentColor: const Color(0xFF6EA8D9),
+          gradientAlpha: 0,
+          uiFontFamily: 'Open Sans',
+          uiFontWeight: 400,
+          entryFontFamily: 'Open Sans',
+          entryFontWeight: 400,
+          borderRadius: 12,
+          cornerShape: ThemeCornerShape.round,
+          baseFontSize: 11,
+        ),
+      ),
+      QuickMenuDesigns.afterglow.displayName: QMDesignThemeSet(
+        // Black glass under one warm lamp at night; by day the same light on
+        // warm paper, with the orange deepened so it still reads as ink.
+        lightTheme: defaultThemeColors(
+          background: const Color(0xFFF6F2EE),
+          textColor: const Color(0xFF1D1613),
+          accentColor: const Color(0xFFB3430C),
+          gradientAlpha: 0,
+          uiFontFamily: 'Onest',
+          uiFontWeight: 500,
+          entryFontFamily: 'Onest',
+          entryFontWeight: 500,
+          borderRadius: 18,
+          cornerShape: ThemeCornerShape.round,
+          baseFontSize: 11,
+        ),
+        darkTheme: defaultThemeColors(
+          background: const Color(0xFF090909),
+          textColor: const Color(0xFFF5F2F0),
+          accentColor: const Color(0xFFF2641A),
+          gradientAlpha: 0,
+          uiFontFamily: 'Onest',
+          uiFontWeight: 500,
+          entryFontFamily: 'Onest',
+          entryFontWeight: 500,
+          borderRadius: 18,
+          cornerShape: ThemeCornerShape.round,
           baseFontSize: 11,
         ),
       ),

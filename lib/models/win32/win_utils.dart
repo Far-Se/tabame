@@ -747,6 +747,9 @@ class WinUtils {
 
   static void msgBox(String title, String text, {String? speak}) {
     speak ??= "";
+    // Let the freshly spawned process take the foreground, otherwise Windows' foreground
+    // lock leaves the message box unfocused (keys then go to the previous app).
+    AllowSetForegroundWindow(-1);
     WinUtils.startTabame(
       arguments: '-msgbox -title "${title.replaceAll('"', '\\"')}" '
           '-message "${text.replaceAll('"', '\\"')}" '

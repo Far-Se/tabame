@@ -114,6 +114,8 @@ class _FileKindBadge extends StatelessWidget {
     if (user.launcherDesign == LauncherDesign.phosphor)
       return Text(isDirectory ? '[FOLDER]' : '[FILE]', style: PhosphorTokens.font(size: 11, color: PhosphorTokens.dim));
     if (user.launcherDesign == LauncherDesign.tui) return Text(isDirectory ? '<DIR>' : '[FILE]');
+    if (user.launcherDesign == LauncherDesign.explorer) return ExplorerTypeLabel(isDirectory ? 'Folder' : 'File');
+    if (user.launcherDesign == LauncherDesign.afterglow) return AfterglowKindChip(isDirectory ? 'Folder' : 'File');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(

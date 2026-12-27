@@ -132,6 +132,23 @@ class LauncherPalette {
           dim: UmbraTokens.dim,
           highlightColor: UmbraTokens.selection,
         ),
+      LauncherDesign.afterglow => LauncherPalette._(
+          surface: AfterglowTokens.background,
+          accent: AfterglowTokens.accent,
+          onSurface: AfterglowTokens.foreground,
+          dim: AfterglowTokens.dim,
+          highlightColor: AfterglowTokens.selection,
+          modalSurface: AfterglowTokens.inks.panel,
+        ),
+      LauncherDesign.explorer => LauncherPalette._(
+          surface: ExplorerTokens.background,
+          accent: ExplorerTokens.accent,
+          onSurface: ExplorerTokens.foreground,
+          dim: ExplorerTokens.dim,
+          highlightColor: ExplorerTokens.selection,
+          // Dialogs are raised like the panel.
+          modalSurface: ExplorerTokens.inks.panel,
+        ),
       LauncherDesign.folio => LauncherPalette._(
           surface: FolioTokens.background,
           accent: FolioTokens.accent,

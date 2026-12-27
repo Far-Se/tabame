@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/classes/saved_maps.dart';
 import '../../models/design_settings.dart';
 import '../../models/settings.dart';
+import 'widgets/afterglow_surface.dart';
 import 'widgets/agenda_surface.dart';
+import 'widgets/explorer_surface.dart';
 import 'widgets/folio_surface.dart';
 import 'widgets/umbra_surface.dart';
 import 'widgets/frontier_surface.dart';
@@ -405,6 +407,46 @@ abstract final class UmbraTokens {
   /// Spaced capitals for section labels, like "RECENT ACTIVITY".
   static TextStyle caps({double size = 10, Color? color}) =>
       launcherTextStyle(umbraCapsStyle(size: size, color: color ?? inks.faint));
+}
+
+/// A file manager: an address bar over one raised panel, details-view rows,
+/// hairline rules, and an accent bar on the current row, set in Segoe UI.
+/// Derived from the live palette.
+abstract final class ExplorerTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static ExplorerInks get inks => ExplorerInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => Color.alphaBlend(inks.selected, inks.panel);
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w400,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(explorerTextStyle(size: size, color: color ?? foreground, weight: weight, spacing: spacing));
+}
+
+/// Black glass lit by one warm lamp off the top right corner: a glowing search
+/// bar, results straight on the ground, and a lit pill on the current one, set
+/// in Onest. Derived from the live palette.
+abstract final class AfterglowTokens {
+  static Color get background => user.launcherThemeColors.background;
+  static Color get foreground => user.launcherThemeColors.text;
+  static Color get accent => user.launcherThemeColors.accent;
+  static AfterglowInks get inks => AfterglowInks.resolve(ground: background, text: foreground, accent: accent);
+  static Color get dim => inks.dim;
+  static Color get selection => inks.pillTone;
+
+  static TextStyle font({
+    double size = 14,
+    Color? color,
+    FontWeight weight = FontWeight.w500,
+    double spacing = 0,
+  }) =>
+      launcherTextStyle(afterglowTextStyle(size: size, color: color ?? foreground, weight: weight, spacing: spacing));
 }
 
 @immutable

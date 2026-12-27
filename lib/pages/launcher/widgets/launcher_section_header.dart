@@ -156,6 +156,28 @@ class _LauncherSectionHeader extends StatelessWidget {
             style: UmbraTokens.caps(),
           ),
         );
+      case LauncherDesign.afterglow:
+        // A plain title in the brightest ink, like "Nearby clubs".
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 14, 2),
+          child: Text(
+            folioSentenceCase(label),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AfterglowTokens.font(size: Design.baseFontSize + 1, weight: FontWeight.w600),
+          ),
+        );
+      case LauncherDesign.explorer:
+        // A quiet group label, like "Pinned" in the sidebar.
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 14, 2),
+          child: Text(
+            folioSentenceCase(label),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ExplorerTokens.font(size: Design.baseFontSize - 1, color: ExplorerTokens.inks.faint),
+          ),
+        );
       case LauncherDesign.folio:
         // A sidebar section, like "Chats": sentence case, then a hairline.
         final FolioInks inks = FolioTokens.inks;

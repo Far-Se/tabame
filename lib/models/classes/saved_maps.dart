@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../platform/app_paths.dart';
 import '../settings.dart';
+import '../util/cli_command.dart';
 
 abstract class SavedMap {
   const SavedMap();
@@ -276,26 +277,82 @@ class Reminder extends SavedMap {
 }
 
 class CliBookItem {
+  /// Most folders remembered per command.
+  static const int maxRecentFolders = 8;
+
   String key;
   String value;
-  String workingDirectory;
+
+  /// Folders this command ran in, newest first.
+  List<String> recentFolders;
+
   CliBookItem({
     required this.key,
     required this.value,
-    this.workingDirectory = "",
-  });
+    List<String>? recentFolders,
+  }) : recentFolders = recentFolders ?? <String>[];
+
+  /// The folder this command ran in last, or '' when it never ran in one.
+  String get lastFolder => recentFolders.isEmpty ? '' : recentFolders.first;
+
+  void rememberFolder(String folder) {
+    recentFolders = rememberCliFolder(recentFolders, folder, limit: maxRecentFolders);
+  }
+
+  bool forgetFolder(String folder) {
+    final int before = recentFolders.length;
+    recentFolders = recentFolders.where((String existing) => !sameCliFolder(existing, folder)).toList();
+    return recentFolders.length != before;
+  }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'key': key,
         'value': value,
-        'workingDirectory': workingDirectory,
+        if (recentFolders.isNotEmpty) 'recentFolders': recentFolders,
       };
 
-  factory CliBookItem.fromJson(Map<String, dynamic> json) => CliBookItem(
-        key: json['key'] as String,
-        value: json['value'] as String,
-        workingDirectory: (json['workingDirectory'] ?? "") as String,
-      );
+  factory CliBookItem.fromJson(Map<String, dynamic> json) {
+    final List<String> folders = <String>[];
+    final Object? saved = json['recentFolders'];
+    if (saved is List) {
+      for (final Object? folder in saved) {
+        if (folder is! String || folders.length >= maxRecentFolders) continue;
+        final String normalized = normalizeCliFolder(folder);
+        if (normalized.isNotEmpty && !folders.any((String existing) => sameCliFolder(existing, normalized))) {
+          folders.add(normalized);
+        }
+      }
+    }
+    // Older versions kept one optional folder per command.
+    final Object? legacyFolder = json['workingDirectory'];
+    if (legacyFolder is String && legacyFolder.trim().isNotEmpty && folders.isEmpty) {
+      folders.add(normalizeCliFolder(legacyFolder));
+    }
+    return CliBookItem(
+      key: (json['key'] ?? '').toString(),
+      value: (json['value'] ?? '').toString(),
+      recentFolders: folders,
+    );
+  }
+}
+
+/// Reads the saved CLI Book: categories, or the older flat list of commands,
+/// which becomes one "General" category. Unreadable data reads as empty.
+List<CliBookCategory> parseCliBook(String raw) {
+  if (raw.trim().isEmpty) return <CliBookCategory>[];
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } on FormatException {
+    return <CliBookCategory>[];
+  }
+  if (decoded is! List || decoded.isEmpty) return <CliBookCategory>[];
+  final List<Map<String, dynamic>> entries = decoded.whereType<Map<String, dynamic>>().toList();
+  if (entries.isEmpty) return <CliBookCategory>[];
+  if (entries.first.containsKey('items')) {
+    return entries.map(CliBookCategory.fromJson).toList();
+  }
+  return <CliBookCategory>[CliBookCategory(name: 'General', items: entries.map(CliBookItem.fromJson).toList())];
 }
 
 class CliBookCategory {
@@ -316,11 +373,10 @@ class CliBookCategory {
 
   factory CliBookCategory.fromJson(Map<String, dynamic> json) => CliBookCategory(
         name: (json['name'] ?? "") as String,
-        items: List<CliBookItem>.from(
-          (json['items'] as List<dynamic>? ?? <dynamic>[]).map<CliBookItem>(
-            (dynamic x) => CliBookItem.fromJson(x as Map<String, dynamic>),
-          ),
-        ),
+        items: <CliBookItem>[
+          for (final Object? x in json['items'] as List<dynamic>? ?? <dynamic>[])
+            if (x is Map<String, dynamic>) CliBookItem.fromJson(x),
+        ],
         isCollapsed: (json['isCollapsed'] ?? false) as bool,
       );
 }

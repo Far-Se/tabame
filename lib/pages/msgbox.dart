@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import '../logic/app_startup.dart';
 import '../models/classes/boxes/boxes_base.dart';
 import '../models/settings.dart';
 import '../models/theme.dart';
+import '../models/win32/win32.dart';
+import '../platform/windows/win32_api.dart';
 
 const Size _messageBoxSize = Size(420, 280);
 
@@ -76,10 +79,25 @@ class _MessageBoxWindowState extends State<MessageBoxWindow> with WindowListener
   late final FocusNode _focusNode = FocusNode();
   final GlobalKey _contentKey = GlobalKey();
 
+  /// Keys that dismiss the message box. We only dismiss on key *release* and only if the
+  /// matching key *press* was received by this window; otherwise the release (or the
+  /// auto-repeat) would be delivered to the previously focused app after we close.
+  static final Set<LogicalKeyboardKey> _closeKeys = <LogicalKeyboardKey>{
+    LogicalKeyboardKey.escape,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+  };
+  final Set<LogicalKeyboardKey> _armedKeys = <LogicalKeyboardKey>{};
+  final Stopwatch _openedFor = Stopwatch()..start();
+  final List<Timer> _focusTimers = <Timer>[];
+  bool _closing = false;
+
   @override
   void initState() {
     super.initState();
     windowManager.addListener(this);
+    _scheduleFocusRetries();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _focusNode.requestFocus();
@@ -101,12 +119,55 @@ class _MessageBoxWindowState extends State<MessageBoxWindow> with WindowListener
 
   @override
   void dispose() {
+    for (final Timer timer in _focusTimers) {
+      timer.cancel();
+    }
     _focusNode.dispose();
     windowManager.removeListener(this);
     super.dispose();
   }
 
+  @override
+  void onWindowBlur() {
+    // Windows' foreground lock can hand focus back to the previous app right after we
+    // appear. During the first seconds, take it back.
+    if (!_closing && _openedFor.elapsedMilliseconds < 3000) {
+      Timer(const Duration(milliseconds: 30), _ensureFocus);
+    }
+  }
+
+  void _scheduleFocusRetries() {
+    for (final int delay in <int>[0, 60, 150, 300, 600, 1000, 1600, 2500]) {
+      _focusTimers.add(Timer(Duration(milliseconds: delay), _ensureFocus));
+    }
+  }
+
+  void _ensureFocus() {
+    if (_closing || !mounted) return;
+    try {
+      final int hwnd = Win32.getMainHandle();
+      if (hwnd != 0 && GetForegroundWindow() != hwnd) {
+        Win32.activateWindow(hwnd);
+        unawaited(windowManager.focus());
+      }
+    } catch (_) {}
+    if (!_focusNode.hasPrimaryFocus) _focusNode.requestFocus();
+  }
+
+  void _handleKey(KeyEvent e) {
+    if (!_closeKeys.contains(e.logicalKey)) return;
+    if (e is KeyDownEvent) {
+      // Ignore presses in the first instant so a key that was being typed into the
+      // previous app doesn't instantly dismiss the box.
+      if (_openedFor.elapsedMilliseconds >= 300) _armedKeys.add(e.logicalKey);
+    } else if (e is KeyUpEvent && _armedKeys.remove(e.logicalKey)) {
+      _exit();
+    }
+  }
+
   void _exit() {
+    if (_closing) return;
+    _closing = true;
     windowManager.close();
   }
 
@@ -131,14 +192,8 @@ class _MessageBoxWindowState extends State<MessageBoxWindow> with WindowListener
       backgroundColor: Colors.transparent,
       body: KeyboardListener(
         focusNode: _focusNode,
-        onKeyEvent: (KeyEvent e) {
-          if (e is KeyDownEvent &&
-              (e.logicalKey == LogicalKeyboardKey.escape ||
-                  e.logicalKey == LogicalKeyboardKey.enter ||
-                  e.logicalKey == LogicalKeyboardKey.space)) {
-            _exit();
-          }
-        },
+        autofocus: true,
+        onKeyEvent: _handleKey,
         child: Center(
           child: Semantics(
             label: 'Alert Dialog',

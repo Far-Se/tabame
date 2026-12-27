@@ -9,7 +9,9 @@ import '../../pages/quickmenu_designs/void_surface.dart';
 import '../../pages/launcher/widgets/sprite_surface.dart';
 import '../../pages/launcher/widgets/frontier_surface.dart';
 import '../../pages/launcher/widgets/rewind_surface.dart';
+import '../../pages/launcher/widgets/afterglow_surface.dart';
 import '../../pages/launcher/widgets/agenda_surface.dart';
+import '../../pages/launcher/widgets/explorer_surface.dart';
 import '../../pages/launcher/widgets/folio_surface.dart';
 import '../../pages/launcher/widgets/umbra_surface.dart';
 // ignore_for_file: unused_import, unused_element
@@ -1221,6 +1223,28 @@ class QuickMenuModalFrame extends StatelessWidget {
               inks: FolioInks.resolve(ground: bg, text: text, accent: accent),
               halftoneReach: 0.45,
               child: const SizedBox.expand(),
+            ),
+          ],
+        ),
+      // Popups are raised like the content panel, with the frame's outline.
+      QuickMenuDesigns.explorer => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            color: ExplorerInks.resolve(ground: bg, text: text, accent: accent).panel,
+            border: Border.all(color: ExplorerInks.resolve(ground: bg, text: text, accent: accent).edge),
+          ),
+        ),
+      // Popups are raised to the panel tone, with the light in their own corner.
+      QuickMenuDesigns.afterglow => _FrameSpec(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            color: AfterglowInks.resolve(ground: bg, text: text, accent: accent).panel,
+            border: Border.all(color: AfterglowInks.resolve(ground: bg, text: text, accent: accent).edge),
+          ),
+          underlays: <Widget>[
+            CustomPaint(
+              painter: AfterglowLight(AfterglowInks.resolve(ground: bg, text: text, accent: accent)),
+              size: Size.infinite,
             ),
           ],
         ),

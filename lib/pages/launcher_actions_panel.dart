@@ -18,6 +18,9 @@ import '../platform/windows/tabamewin32_api.dart';
 import '../models/classes/boxes.dart';
 import '../models/globals.dart';
 import '../models/classes/saved_maps.dart';
+import '../models/cli_book_store.dart';
+import '../models/util/cli_command.dart';
+import '../services/cli_sessions/cli_session_service.dart';
 import '../models/settings.dart';
 import '../models/quick_launch.dart';
 import '../models/win32/win32.dart';
@@ -305,7 +308,7 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
       _actions = rebuild();
       _filterActions(_searchController.text, keepIndex: true);
     }
-    if (!kDebugMode && widget.hideLauncherAfterAction) QuickMenuFunctions.hideQuickMenu();
+    if (!kDebugMode && widget.hideLauncherAfterAction && !action.keepLauncherOpen) QuickMenuFunctions.hideQuickMenu();
   }
 
   @override
@@ -412,7 +415,9 @@ class _ActionsPanelScaffoldState extends State<ActionsPanelScaffold> {
                                         tokens.design == LauncherDesign.rewind ||
                                         tokens.design == LauncherDesign.agenda ||
                                         tokens.design == LauncherDesign.folio ||
-                                        tokens.design == LauncherDesign.umbra
+                                        tokens.design == LauncherDesign.umbra ||
+                                        tokens.design == LauncherDesign.explorer ||
+                                        tokens.design == LauncherDesign.afterglow
                                     ? tokens.dim
                                     : tokens.onSurface.withAlpha(70),
                               ),
@@ -949,6 +954,7 @@ class LauncherAction {
     this.kbdHint,
     this.isDestructive = false,
     this.keepPanelOpen = false,
+    this.keepLauncherOpen = false,
   }) : isSeparator = false;
 
   const LauncherAction.separator({this.label = ''})
@@ -958,6 +964,7 @@ class LauncherAction {
         kbdHint = null,
         isDestructive = false,
         keepPanelOpen = false,
+        keepLauncherOpen = false,
         isSeparator = true,
         onExecute = _noop;
 
@@ -970,216 +977,11 @@ class LauncherAction {
   final String? kbdHint;
   final bool isDestructive;
   final bool keepPanelOpen;
+
+  /// The launcher stays open afterwards (the action moved it to another view).
+  final bool keepLauncherOpen;
   final bool isSeparator;
   final LauncherActionCallback onExecute;
-}
-
-// =============================================================================
-// CLI run-sheet (shown inside the panel, panel stays open)
-// =============================================================================
-
-class _CliRunSheet extends StatefulWidget {
-  const _CliRunSheet({required this.cliItem});
-  final CliBookItem cliItem;
-
-  @override
-  State<_CliRunSheet> createState() => _CliRunSheetState();
-}
-
-class _CliRunSheetState extends State<_CliRunSheet> {
-  final Map<String, TextEditingController> _varControllers = <String, TextEditingController>{};
-  late List<String> _variables;
-  String _workingDirectory = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _variables = _extractVars(widget.cliItem.value);
-    for (final String v in _variables) {
-      _varControllers[v] = TextEditingController();
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final TextEditingController c in _varControllers.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  static List<String> _extractVars(String cmd) {
-    final Set<String> seen = <String>{};
-    final List<String> result = <String>[];
-    for (final RegExpMatch m in RegExp(r'\$\{([^}]+)\}').allMatches(cmd)) {
-      final String v = (m.group(1) ?? '').trim();
-      if (v.isNotEmpty && seen.add(v)) result.add(v);
-    }
-    return result;
-  }
-
-  String _resolve() => widget.cliItem.value.replaceAllMapped(
-        RegExp(r'\$\{([^}]+)\}'),
-        (Match m) {
-          final String v = (m.group(1) ?? '').trim();
-          return _varControllers[v]?.text ?? v;
-        },
-      );
-
-  Future<void> _pickFolder() async {
-    final DirectoryPicker picker = DirectoryPicker()..title = 'Select Working Directory';
-    final Directory? dir = picker.getDirectory();
-    if (dir == null || dir.path.isEmpty) return;
-    if (mounted) setState(() => _workingDirectory = dir.path);
-  }
-
-  void _run() {
-    final String cmd = _resolve();
-    if (cmd.trim().isEmpty) return;
-    WinUtils.runPowerShellDetachedVisible(
-      cmd,
-      workingDirectory: _workingDirectory.isNotEmpty ? _workingDirectory : null,
-      keepOpen: true,
-    );
-    Navigator.of(context).pop(); // close sheet
-  }
-
-  void _copyToClipboard() {
-    unawaited(ClipboardService.instance.writeText(_resolve()));
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color accent = Design.accent;
-    final Color onSurface = theme.colorScheme.onSurface;
-
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            // Command preview
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: accent.withAlpha(12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                widget.cliItem.value,
-                style: TextStyle(
-                  fontSize: Design.baseFontSize + 2,
-                  fontFamily: 'monospace',
-                  color: onSurface.withAlpha(200),
-                ),
-              ),
-            ),
-            // Variable fields
-            if (_variables.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 16),
-              Text('Parameters', style: theme.textTheme.labelSmall?.copyWith(color: onSurface.withAlpha(120))),
-              const SizedBox(height: 8),
-              for (final String v in _variables) ...<Widget>[
-                Text(v, style: theme.textTheme.bodySmall?.copyWith(color: onSurface.withAlpha(140))),
-                const SizedBox(height: 4),
-                TextField(
-                  controller: _varControllers[v],
-                  style: TextStyle(fontSize: 13, color: onSurface),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Value for \$$v',
-                    hintStyle: TextStyle(fontSize: Design.baseFontSize + 2, color: onSurface.withAlpha(80)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: onSurface.withAlpha(40)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ],
-            // Working directory
-            const SizedBox(height: 4),
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: _pickFolder,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  border: Border.all(color: onSurface.withAlpha(28)),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Icon(Icons.folder_open_rounded, size: 15, color: accent.withAlpha(160)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _workingDirectory.isEmpty ? 'Working directory (optional)' : _workingDirectory,
-                        style: TextStyle(
-                          fontSize: Design.baseFontSize + 2,
-                          color: _workingDirectory.isEmpty ? onSurface.withAlpha(80) : onSurface.withAlpha(200),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (_workingDirectory.isNotEmpty)
-                      InkWell(
-                        onTap: () => setState(() => _workingDirectory = ''),
-                        child: Icon(Icons.close_rounded, size: 14, color: onSurface.withAlpha(100)),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Action buttons
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.content_copy_rounded, size: 14),
-                    label: const Text('Copy'),
-                    onPressed: _copyToClipboard,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.play_arrow_rounded, size: 14),
-                    label: const Text('Run'),
-                    onPressed: _run,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // =============================================================================

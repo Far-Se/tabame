@@ -405,65 +405,86 @@ class LauncherActionsBuilder {
 
   // == CLI ====================================================================
 
+  /// Switches the launcher to the `cli ` workspace, showing [cli] or [session].
+  static void _openCliWorkspace({CliBookItem? cli, CliSession? session}) {
+    CliSessionService.instance.reveal(item: cli, session: session);
+    Globals.replaceLauncherSearchInput('cli ');
+  }
+
   static List<LauncherAction> _buildCliActions(
     BuildContext context,
     CliBookItem cli,
   ) {
+    final CliBookItem item = CliBookStore.instance.find(cli.key, cli.value) ?? cli;
+    // Commands with ${placeholders} need their values first, in the workspace.
+    final bool needsValues = cliCommandVariables(item.value).isNotEmpty;
+    final String lastFolder = item.lastFolder.isEmpty ? normalizeCliFolder(cliHomeFolder()) : item.lastFolder;
+
+    void runInTabame(String folder) {
+      final String runFolder = normalizeCliFolder(folder);
+      unawaited(CliBookStore.instance.recordFolder(runFolder, item: item));
+      final CliSession session =
+          CliSessionService.instance.run(item.value, folder: runFolder, title: item.key, item: item);
+      _openCliWorkspace(session: session);
+    }
+
     return <LauncherAction>[
+      LauncherAction(
+        label: 'Open in CLI Book',
+        icon: Icons.terminal_rounded,
+        kbdHint: '↵',
+        subtitle: needsValues ? 'Fill in its values, pick a folder and run it' : 'Pick a folder, run it, follow its output',
+        keepLauncherOpen: true,
+        onExecute: (_) => _openCliWorkspace(cli: item),
+      ),
+      if (!needsValues) ...<LauncherAction>[
+        LauncherAction(
+          label: 'Run in Tabame',
+          icon: Icons.play_arrow_rounded,
+          subtitle: 'In ${cliFolderDisplay(lastFolder)}, output shown in CLI Book',
+          keepLauncherOpen: true,
+          onExecute: (_) => runInTabame(lastFolder),
+        ),
+        for (final String folder in item.recentFolders.skip(1).take(3))
+          LauncherAction(
+            label: 'Run in ${cliFolderLabel(folder)}',
+            icon: Icons.folder_outlined,
+            subtitle: cliFolderDisplay(folder),
+            keepLauncherOpen: true,
+            onExecute: (_) => runInTabame(folder),
+          ),
+        LauncherAction(
+          label: 'Run in Folder…',
+          icon: Icons.folder_open_rounded,
+          subtitle: 'Pick a folder, then run inside Tabame',
+          keepLauncherOpen: true,
+          onExecute: (_) async {
+            final Directory? dir = await (DirectoryPicker()
+                  ..title = 'Run "${item.key}" in folder'
+                  ..initialDirectory = Directory(lastFolder).existsSync() ? lastFolder : null)
+                .getDirectoryAsync();
+            if (dir == null || dir.path.isEmpty) return;
+            runInTabame(dir.path);
+          },
+        ),
+        LauncherAction(
+          label: 'Run in Terminal Window',
+          icon: Icons.open_in_new_rounded,
+          subtitle: 'PowerShell window in ${cliFolderDisplay(lastFolder)}',
+          onExecute: (_) {
+            unawaited(CliBookStore.instance.recordFolder(lastFolder, item: item));
+            WinUtils.runPowerShellDetachedVisible(item.value, workingDirectory: lastFolder, keepOpen: true);
+            _closeLauncher();
+          },
+        ),
+      ],
       LauncherAction(
         label: 'Copy Command',
         icon: Icons.content_copy_rounded,
-        kbdHint: '↵',
-        subtitle: cli.value,
+        subtitle: item.value,
         onExecute: (_) {
-          Clipboard.setData(ClipboardData(text: cli.value));
+          Clipboard.setData(ClipboardData(text: item.value));
           _closeLauncher();
-        },
-      ),
-      LauncherAction(
-        label: 'Run in PowerShell',
-        icon: Icons.play_arrow_rounded,
-        subtitle: 'Opens a visible PowerShell window',
-        onExecute: (_) {
-          WinUtils.runPowerShellDetachedVisible(cli.value, keepOpen: true);
-          _closeLauncher();
-        },
-      ),
-      LauncherAction(
-        label: 'Run with Parameters',
-        icon: Icons.tune_rounded,
-        subtitle: 'Fill variables & pick working directory',
-        keepPanelOpen: true,
-        onExecute: (BuildContext ctx) {
-          showModalBottomSheet<void>(
-            context: ctx,
-            barrierColor: Colors.transparent,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => _CliRunSheet(cliItem: cli),
-          );
-        },
-      ),
-      LauncherAction(
-        label: 'Run in Specific Folder',
-        icon: Icons.folder_special_rounded,
-        subtitle: 'Pick a working directory then run',
-        onExecute: (_) async {
-          _closeLauncher();
-
-          // final DirectoryPicker picker = DirectoryPicker()..title = 'Select Working Directory';
-          // final Directory? dir = picker.getDirectory();
-          // if (dir == null || dir.path.isEmpty) return;
-          // if (mounted) setState(() => _workingDirectory = dir.path);
-          ///
-          final DirectoryPicker picker = DirectoryPicker()..title = 'Select Working Directory';
-          final Directory? dir = picker.getDirectory();
-          if (dir == null || dir.path.isEmpty) return;
-          WinUtils.runPowerShellDetachedVisible(
-            cli.value,
-            workingDirectory: dir.path,
-            keepOpen: true,
-          );
         },
       ),
     ];

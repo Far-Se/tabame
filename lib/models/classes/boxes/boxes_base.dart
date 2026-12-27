@@ -745,29 +745,7 @@ class Boxes {
   List<CliBookCategory> get cliBook {
     if (_cliBook.isNotEmpty) return _cliBook;
 
-    final String savedCliBookJson = pref.getString("cliBook") ?? "";
-    if (savedCliBookJson.isEmpty) return _cliBook;
-
-    final List<dynamic> decodedCliBookEntries = jsonDecode(savedCliBookJson);
-    if (decodedCliBookEntries.isEmpty) return _cliBook;
-
-    _cliBook.clear();
-
-    final dynamic firstEntry = decodedCliBookEntries.first;
-    if (firstEntry is Map<String, dynamic> && firstEntry.containsKey('items')) {
-      // New format
-      for (final dynamic entry in decodedCliBookEntries) {
-        _cliBook.add(CliBookCategory.fromJson(entry as Map<String, dynamic>));
-      }
-    } else {
-      // Old format (Migration)
-      final List<CliBookItem> items = <CliBookItem>[];
-      for (final dynamic entry in decodedCliBookEntries) {
-        items.add(CliBookItem.fromJson(entry as Map<String, dynamic>));
-      }
-      _cliBook.add(CliBookCategory(name: "General", items: items));
-    }
-
+    _cliBook = parseCliBook(pref.getString("cliBook") ?? "");
     return _cliBook;
   }
 

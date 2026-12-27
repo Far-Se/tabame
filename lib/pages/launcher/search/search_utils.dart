@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../../models/classes/app_items.dart';
 import '../../../models/classes/boxes.dart';
 import '../../../models/classes/saved_maps.dart';
+import '../../../models/cli_book_store.dart';
 import '../../../models/db/file_index_db.dart';
 import '../../../models/settings.dart';
 import '../../../models/util/file_extension_filter.dart';
@@ -129,7 +130,7 @@ List<BookmarkSearchResult> findBookmarkMatches(
   }
 
   int cliCount = 0;
-  for (final CliBookCategory category in Boxes().cliBook) {
+  for (final CliBookCategory category in CliBookStore.instance.categories) {
     for (final CliBookItem item in category.items) {
       if (kinds != null && !kinds.contains(BookmarkResultKind.cliBook)) continue;
       if (cliCount >= kindLimit) break;

@@ -167,11 +167,18 @@ class _KindBadge extends StatelessWidget {
         color = const Color(0xFF00523A);
     }
     if (user.launcherDesign == LauncherDesign.tui) return Text('[$label]');
+    final String kindName = switch (kind) {
+      BookmarkResultKind.bookmark => 'Bookmark',
+      BookmarkResultKind.cliBook => 'Command',
+      BookmarkResultKind.appItem => 'App',
+    };
+    if (user.launcherDesign == LauncherDesign.explorer) return ExplorerTypeLabel(kindName);
+    if (user.launcherDesign == LauncherDesign.afterglow) return AfterglowKindChip(kindName);
     return CustomTooltip(
       verticalOffset: 45,
       message: switch (kind) {
         BookmarkResultKind.bookmark => 'Bookmark \n press Enter to open',
-        BookmarkResultKind.cliBook => 'CLI command \n press Enter to copy',
+        BookmarkResultKind.cliBook => 'CLI command \n press Enter to open it in CLI Book',
         BookmarkResultKind.appItem => 'App \n press Enter to launch',
       },
       child: Container(

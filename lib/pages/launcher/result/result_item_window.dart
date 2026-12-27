@@ -51,6 +51,7 @@ class WindowSearchListItem extends StatelessWidget {
       badge: LauncherKindBadge(
         icon: Icons.window_rounded,
         label: 'WINDOW',
+        isOpen: true,
         color: Colors.black45,
         accent: accent,
       ),

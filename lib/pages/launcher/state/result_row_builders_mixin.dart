@@ -30,7 +30,9 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.rewind ||
         _design == LauncherDesign.agenda ||
         _design == LauncherDesign.folio ||
-        _design == LauncherDesign.umbra) {
+        _design == LauncherDesign.umbra ||
+        _design == LauncherDesign.explorer ||
+        _design == LauncherDesign.afterglow) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -168,7 +170,9 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.rewind ||
         _design == LauncherDesign.agenda ||
         _design == LauncherDesign.folio ||
-        _design == LauncherDesign.umbra) {
+        _design == LauncherDesign.umbra ||
+        _design == LauncherDesign.explorer ||
+        _design == LauncherDesign.afterglow) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -262,7 +266,9 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.rewind ||
         _design == LauncherDesign.agenda ||
         _design == LauncherDesign.folio ||
-        _design == LauncherDesign.umbra) {
+        _design == LauncherDesign.umbra ||
+        _design == LauncherDesign.explorer ||
+        _design == LauncherDesign.afterglow) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -352,7 +358,9 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.rewind ||
         _design == LauncherDesign.agenda ||
         _design == LauncherDesign.folio ||
-        _design == LauncherDesign.umbra) {
+        _design == LauncherDesign.umbra ||
+        _design == LauncherDesign.explorer ||
+        _design == LauncherDesign.afterglow) {
       final Widget icon = result.coverPath != null
           ? ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -475,7 +483,9 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.rewind ||
         _design == LauncherDesign.agenda ||
         _design == LauncherDesign.folio ||
-        _design == LauncherDesign.umbra) {
+        _design == LauncherDesign.umbra ||
+        _design == LauncherDesign.explorer ||
+        _design == LauncherDesign.afterglow) {
       return LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,
@@ -565,7 +575,9 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         _design == LauncherDesign.rewind ||
         _design == LauncherDesign.agenda ||
         _design == LauncherDesign.folio ||
-        _design == LauncherDesign.umbra) {
+        _design == LauncherDesign.umbra ||
+        _design == LauncherDesign.explorer ||
+        _design == LauncherDesign.afterglow) {
       final Widget resultRow = LauncherResultRow(
         isSelected: isSelected,
         isRepeating: isRepeatingKey,

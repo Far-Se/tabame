@@ -185,6 +185,7 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
       case LauncherSearchMode.cryptoMarket:
       case LauncherSearchMode.stockMarket:
       case LauncherSearchMode.wizardly:
+      case LauncherSearchMode.cliBook:
         context.setResults(<LauncherSearchResultItem>[], isSearching: false);
         break;
       case LauncherSearchMode.authenticatorOnly:
@@ -204,9 +205,6 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         break;
       case LauncherSearchMode.bookmarkOnly:
         _handleBookmarkKindSearch(context, BookmarkResultKind.bookmark);
-        break;
-      case LauncherSearchMode.cliOnly:
-        _handleBookmarkKindSearch(context, BookmarkResultKind.cliBook);
         break;
       case LauncherSearchMode.appsOnly:
         _handleAppSearch(context);

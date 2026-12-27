@@ -123,6 +123,16 @@ mixin _LauncherLayoutMixin on _LauncherStateMembersMixin {
           child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
           resultCount: resultCount,
         ),
+      LauncherDesign.afterglow => AfterglowLauncherFrame(
+          searchChild: searchContent,
+          child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
+          resultCount: resultCount,
+        ),
+      LauncherDesign.explorer => ExplorerLauncherFrame(
+          searchChild: searchContent,
+          child: Stack(children: <Widget>[resultsContent, resizeOverlay]),
+          resultCount: resultCount,
+        ),
       LauncherDesign.umbra => UmbraLauncherFrame(
           searchChild: searchContent,
           child: Stack(children: <Widget>[resultsContent, resizeOverlay]),

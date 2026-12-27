@@ -119,6 +119,16 @@ class Globals {
     quickMenuSearchInputVersion.value++;
   }
 
+  /// Replaces the launcher's search text with [input] exactly as given
+  /// (`cli ` keeps its trailing space), without running a quick action.
+  static void replaceLauncherSearchInput(String input) {
+    if (input.isEmpty) return;
+    _pendingLauncherQuickAction = "";
+    _pendingQuickMenuSearchInput = input;
+    _replacePendingQuickMenuSearchInput = true;
+    quickMenuSearchInputVersion.value++;
+  }
+
   static String takeQuickMenuSearchInput() {
     final String value = _pendingQuickMenuSearchInput;
     _pendingQuickMenuSearchInput = "";

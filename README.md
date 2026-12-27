@@ -243,7 +243,7 @@ By default it blends results from files, windows and apps. If you want to narrow
 | `ql `               | Quicklinks: websites, searches, files, and folders |
 | `cli `              | Your CLI snippet book                              |
 | `app `              | Apps only                                          |
-| `;`                 | Desktop files                                      |
+| `d `                | Desktop files                                      |
 | `n `                | Notion documents                                   |
 | `o `                | Obsidian notes                                     |
 | `r `                | Recent files                                       |

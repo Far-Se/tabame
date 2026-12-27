@@ -26,6 +26,8 @@ import '../../models/win32/win32.dart';
 import '../../models/win32/win_utils.dart';
 import '../../models/win32/window.dart';
 import '../../models/window_watcher.dart';
+import '../../pages/launcher/widgets/afterglow_surface.dart';
+import '../../pages/launcher/widgets/explorer_surface.dart';
 import '../../pages/launcher/widgets/folio_surface.dart';
 import '../../pages/launcher/widgets/umbra_surface.dart';
 import '../itzy/quickmenu/button_music_player.dart';
@@ -579,6 +581,13 @@ class _TaskBarItemState extends State<TaskBarItem> {
   /// pill, an ember mark beside it and a chevron.
   bool get _umbraStyle => user.quickMenuDesign == QuickMenuDesigns.umbra.index;
 
+  /// Explorer lists windows like files: a neutral fill marks the selected one,
+  /// with an accent bar on its leading edge.
+  bool get _explorerStyle => user.quickMenuDesign == QuickMenuDesigns.explorer.index;
+
+  /// Afterglow lights the selected window from its leading edge.
+  bool get _afterglowStyle => user.quickMenuDesign == QuickMenuDesigns.afterglow.index;
+
   // bool get _isDark => userSettings.themeTypeMode == ThemeType.dark;
 
   @override
@@ -592,6 +601,12 @@ class _TaskBarItemState extends State<TaskBarItem> {
         _folioStyle ? FolioInks.resolve(ground: Design.background, text: Design.text, accent: Design.accent) : null;
     final UmbraInks? umbra =
         _umbraStyle ? UmbraInks.resolve(ground: Design.background, text: Design.text, accent: Design.accent) : null;
+    final ExplorerInks? explorer = _explorerStyle
+        ? ExplorerInks.resolve(ground: Design.background, text: Design.text, accent: Design.accent)
+        : null;
+    final AfterglowInks? afterglow = _afterglowStyle
+        ? AfterglowInks.resolve(ground: Design.background, text: Design.text, accent: Design.accent)
+        : null;
 
     if (user.taskManagerStats && widget.window.process.exe.toLowerCase() == "taskmgr.exe") {
       return const SizedBox.shrink();
@@ -605,8 +620,13 @@ class _TaskBarItemState extends State<TaskBarItem> {
         setState(() => _isHovered = false);
         widget.onHover?.call(null);
       },
-      child: _withUmbraMark(
-        umbra,
+      child: _withSelectionMark(
+        // Umbra's mark sits outside the pill, Explorer's on the row's edge.
+        umbra != null
+            ? (left: 3, mark: UmbraEmberBar(color: umbra.accent, height: 14))
+            : explorer != null
+                ? (left: 4, mark: ExplorerMark(color: explorer.accent, height: expanded ? 18 : 14))
+                : null,
         AnimatedContainer(
           duration: _tuiStyle ? Duration.zero : const Duration(milliseconds: 150),
           curve: Curves.easeOutCubic,
@@ -630,25 +650,43 @@ class _TaskBarItemState extends State<TaskBarItem> {
                         : isHovered
                             ? umbra.hover
                             : Colors.transparent)
-                    : _tuiStyle && (isSelected || isHovered)
-                        ? QuickMenuTuiTheme.foreground
-                        : isSelected
-                            ? accent.withAlpha(_terminalStyle ? 58 : (expanded ? 60 : 45))
+                    : explorer != null
+                        ? (isSelected
+                            ? explorer.selected
                             : isHovered
-                                ? accent.withAlpha(_terminalStyle ? 24 : (expanded ? 40 : 20))
-                                : Colors.transparent,
+                                ? explorer.hover
+                                : Colors.transparent)
+                        : afterglow != null
+                            // A color would tint the gradient's opacity.
+                            ? null
+                            : _tuiStyle && (isSelected || isHovered)
+                                ? QuickMenuTuiTheme.foreground
+                                : isSelected
+                                    ? accent.withAlpha(_terminalStyle ? 58 : (expanded ? 60 : 45))
+                                    : isHovered
+                                        ? accent.withAlpha(_terminalStyle ? 24 : (expanded ? 40 : 20))
+                                        : Colors.transparent,
+            gradient: afterglow?.rowFill(selected: isSelected, hovered: isHovered),
             borderRadius: _terminalStyle || _tuiStyle
                 ? BorderRadius.zero
-                : BorderRadius.circular(folio != null ? 7 : (expanded ? 8 : 9)),
+                : BorderRadius.circular(folio != null
+                    ? 7
+                    : explorer != null
+                        ? ExplorerRadii.row(Design.borderRadius)
+                        : afterglow != null
+                            ? AfterglowRadii.row(Design.borderRadius)
+                            : (expanded ? 8 : 9)),
             boxShadow: !isSelected
                 ? null
                 : folio != null
                     ? folio.pillShadow
                     : umbra?.pillShadow,
-            border: _tuiStyle || folio != null
+            border: _tuiStyle || folio != null || explorer != null
                 ? null
-                : umbra != null
-                    ? Border.all(color: isSelected ? umbra.pillEdge : Colors.transparent)
+                : umbra != null || afterglow != null
+                    ? Border.all(
+                        color: isSelected ? (umbra?.pillEdge ?? afterglow!.pillEdge) : Colors.transparent,
+                      )
                     : _terminalStyle
                         ? Border(
                             bottom: BorderSide(
@@ -670,19 +708,19 @@ class _TaskBarItemState extends State<TaskBarItem> {
     );
   }
 
-  /// Puts Umbra's ember mark beside the selected row, outside its pill.
-  Widget _withUmbraMark(UmbraInks? umbra, Widget row) {
-    if (umbra == null) return row;
+  /// Puts a design's current-item mark on the leading side of the selected row.
+  Widget _withSelectionMark(({double left, Widget mark})? selection, Widget row) {
+    if (selection == null) return row;
     // The Stack stays in place either way, so the pill animates instead of
     // the row being rebuilt when the selection moves.
     return Stack(children: <Widget>[
       row,
       if (widget.isSelected)
         Positioned(
-          left: 3,
+          left: selection.left,
           top: 0,
           bottom: 0,
-          child: Center(child: UmbraEmberBar(color: umbra.accent, height: 14)),
+          child: Center(child: selection.mark),
         ),
     ]);
   }
@@ -711,7 +749,8 @@ class _TaskBarItemState extends State<TaskBarItem> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         child: Row(
           children: <Widget>[
-            if (user.taskbarHoverSlide && !_terminalStyle)
+            // Explorer marks the row's edge instead.
+            if (user.taskbarHoverSlide && !_terminalStyle && !_explorerStyle)
               AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 width: highlighted ? 2.5 : 0,
@@ -1006,7 +1045,10 @@ class _TaskBarItemState extends State<TaskBarItem> {
           width: kMediaButtonWidth,
           height: kTaskBarItemHeight,
           child: Icon(Icons.close_rounded,
-              size: 16, color: _folioStyle || _umbraStyle ? Design.text.withAlpha(170) : accent.withAlpha(160)),
+              size: 16,
+              color: _folioStyle || _umbraStyle || _explorerStyle || _afterglowStyle
+                  ? Design.text.withAlpha(170)
+                  : accent.withAlpha(160)),
         ),
       ),
     );

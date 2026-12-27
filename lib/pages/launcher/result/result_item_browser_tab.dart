@@ -42,6 +42,7 @@ class BrowserTabSearchListItem extends StatelessWidget {
       badge: LauncherKindBadge(
         icon: Icons.language_rounded,
         label: 'TAB',
+        isOpen: true,
         color: Colors.black45,
         accent: accent,
       ),

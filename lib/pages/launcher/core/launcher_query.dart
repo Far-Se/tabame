@@ -8,7 +8,7 @@ enum LauncherSearchMode {
   browserMediaOnly,
   bookmarksOnly,
   bookmarkOnly,
-  cliOnly,
+  cliBook,
   appsOnly,
   authenticatorOnly,
   desktopOnly,
@@ -60,6 +60,7 @@ class LauncherQuery {
   static final RegExp _cryptoPrefixPattern = RegExp(r'^crypto\s', caseSensitive: false);
   static final RegExp _stockPrefixPattern = RegExp(r'^stocks?\s', caseSensitive: false);
   static final RegExp _wizardlyPrefixPattern = RegExp(r'^wiz(?:ardly)?\s', caseSensitive: false);
+  static final RegExp _cliPrefixPattern = RegExp(r'^cli\s', caseSensitive: false);
 
   /// Modes that hand the results area to a built-in workspace instead of a result list.
   static bool isWorkspace(LauncherSearchMode mode) =>
@@ -67,7 +68,8 @@ class LauncherQuery {
       mode == LauncherSearchMode.themeSettings ||
       mode == LauncherSearchMode.cryptoMarket ||
       mode == LauncherSearchMode.stockMarket ||
-      mode == LauncherSearchMode.wizardly;
+      mode == LauncherSearchMode.wizardly ||
+      mode == LauncherSearchMode.cliBook;
 
   static LauncherSearchMode _modeFor(String query) {
     if (query.startsWith('/')) return LauncherSearchMode.actionsOnly;
@@ -77,6 +79,7 @@ class LauncherQuery {
     if (_cryptoPrefixPattern.hasMatch(query)) return LauncherSearchMode.cryptoMarket;
     if (_stockPrefixPattern.hasMatch(query)) return LauncherSearchMode.stockMarket;
     if (_wizardlyPrefixPattern.hasMatch(query)) return LauncherSearchMode.wizardly;
+    if (_cliPrefixPattern.hasMatch(query)) return LauncherSearchMode.cliBook;
     if (query == 'sp' || query.startsWith('sp ')) return LauncherSearchMode.spotifyCommand;
     if (query == 'bm' || query.startsWith('bm ')) return LauncherSearchMode.browserMediaOnly;
     if (_mediaCommandPrefixPattern.hasMatch(query)) return LauncherSearchMode.mediaCommand;
@@ -94,7 +97,6 @@ class LauncherQuery {
     if (query.startsWith('s ')) return LauncherSearchMode.steamOnly;
     if (query.startsWith('t ')) return LauncherSearchMode.terminalOnly;
     if (query.startsWith('ws ')) return LauncherSearchMode.workspacesOnly;
-    if (query.startsWith('cli ')) return LauncherSearchMode.cliOnly;
     if (query.startsWith('app ')) return LauncherSearchMode.appsOnly;
     if (query.startsWith('auth ')) return LauncherSearchMode.authenticatorOnly;
     if (query.startsWith('b ')) return LauncherSearchMode.bookmarkOnly;
@@ -118,6 +120,8 @@ class LauncherQuery {
     if (stockMatch != null) return query.substring(stockMatch.end).trimLeft();
     final Match? wizardlyMatch = _wizardlyPrefixPattern.matchAsPrefix(query);
     if (wizardlyMatch != null) return query.substring(wizardlyMatch.end).trimLeft();
+    final Match? cliMatch = _cliPrefixPattern.matchAsPrefix(query);
+    if (cliMatch != null) return query.substring(cliMatch.end).trimLeft();
     if (query == 'sp') return '';
     if (query.startsWith('sp ')) return query.substring(3).trimLeft();
     if (query == 'bm') return '';
@@ -126,7 +130,6 @@ class LauncherQuery {
     if (mediaMatch != null) return query.substring(mediaMatch.end).trimLeft();
     if (query.startsWith('timer ')) return query.substring(6).trimLeft();
     if (query.startsWith('d ')) return query.substring(2).trimLeft();
-    if (query.startsWith('cli ')) return query.substring(4).trimLeft();
     if (query.startsWith('app ')) return query.substring(4).trimLeft();
     if (query.startsWith('auth ')) return query.substring(5).trimLeft();
     if (query.startsWith('n ')) return query.substring(2).trimLeft();

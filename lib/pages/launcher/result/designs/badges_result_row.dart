@@ -7,12 +7,16 @@ class LauncherKindBadge extends StatelessWidget {
     required this.label,
     required this.color,
     required this.accent,
+    this.isOpen = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
   final Color accent;
+
+  /// True for things that are already running, such as windows and tabs.
+  final bool isOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +25,9 @@ class LauncherKindBadge extends StatelessWidget {
     if (user.launcherDesign == LauncherDesign.retro)
       return Text(label.toUpperCase(), style: RetroTokens.label(size: 7, color: RetroTokens.cyan));
     if (user.launcherDesign == LauncherDesign.tui) return Text('[$label]');
+    if (user.launcherDesign == LauncherDesign.explorer) return ExplorerTypeLabel(folioSentenceCase(label));
+    if (user.launcherDesign == LauncherDesign.afterglow)
+      return AfterglowKindChip(folioSentenceCase(label), live: isOpen);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(

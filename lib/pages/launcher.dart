@@ -28,6 +28,8 @@ import 'launcher_actions_panel.dart';
 
 import '../models/classes/boxes.dart';
 import '../models/classes/saved_maps.dart';
+import '../models/cli_book_store.dart';
+import '../services/cli_sessions/cli_session_service.dart';
 import '../models/converter.dart';
 import '../models/db/file_index_db.dart';
 import '../models/globals.dart';
@@ -81,6 +83,7 @@ import 'launcher/widgets/liquid_metal_surface.dart';
 import 'launcher/music/launcher_music_player.dart';
 import 'launcher/markets/launcher_market_workspace.dart';
 import 'launcher/wizardly/launcher_wizardly_workspace.dart';
+import 'launcher/cli/launcher_cli_workspace.dart';
 import 'launcher/markets/market_models.dart';
 import 'launcher/theme/launcher_theme_panel.dart';
 
@@ -233,6 +236,7 @@ class LauncherState extends State<Launcher>
   final GlobalKey<LauncherMarketWorkspaceState> _stockMarketKey = GlobalKey<LauncherMarketWorkspaceState>();
   final GlobalKey<LauncherThemePanelState> _themePanelKey = GlobalKey<LauncherThemePanelState>();
   final GlobalKey<LauncherWizardlyWorkspaceState> _wizardlyKey = GlobalKey<LauncherWizardlyWorkspaceState>();
+  final GlobalKey<LauncherCliWorkspaceState> _cliKey = GlobalKey<LauncherCliWorkspaceState>();
 
   // ── Plugin runtime ─────────────────────────────────────────────────────────
   // When a plugin keyword is active, the launcher hands its results area over to
@@ -403,7 +407,7 @@ class LauncherState extends State<Launcher>
     )),
     const LauncherSearchResultItem.shortcut(LauncherShortcut(
       label: 'cli ',
-      caption: 'CLI Commands',
+      caption: 'CLI Book  ·  run commands inside Tabame',
       prefix: 'cli ',
       icon: Icons.terminal_rounded,
     )),
@@ -800,7 +804,8 @@ class LauncherState extends State<Launcher>
     if (Navigator.of(context).canPop()) return false;
     if ((_searchMode == LauncherSearchMode.musicPlayer ||
             _searchMode == LauncherSearchMode.themeSettings ||
-            _searchMode == LauncherSearchMode.wizardly) &&
+            _searchMode == LauncherSearchMode.wizardly ||
+            _searchMode == LauncherSearchMode.cliBook) &&
         _resultsFocusNode.hasFocus) return false;
     // A plugin form owns focus while it is shown – the search field must not
     // steal keystrokes back from its inputs.
@@ -960,6 +965,27 @@ class LauncherState extends State<Launcher>
     );
   }
 
+  Widget _buildCliWorkspace() {
+    return LauncherCliWorkspace(
+      key: _cliKey,
+      query: LauncherQuery.parse(_controller.text).normalized,
+      onQueryChanged: (String rest) {
+        final String text = 'cli $rest';
+        _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+        _onSearchChanged(_controller.text);
+        _focusSearch();
+      },
+      onSearchRequested: _focusSearch,
+      hasSearchSelection: () => !_controller.selection.isCollapsed,
+      isVisible: () => QuickMenuFunctions.isQuickMenuVisible && Globals.quickMenuPage == QuickMenuPage.launcher,
+      onExit: () {
+        _controller.clear();
+        _onSearchChanged('');
+        _focusSearch();
+      },
+    );
+  }
+
   Widget _buildMarketWorkspace() {
     final bool crypto = _searchMode == LauncherSearchMode.cryptoMarket;
     final String prefix = crypto ? 'crypto ' : 'stock ';
@@ -1068,6 +1094,8 @@ class LauncherState extends State<Launcher>
               LauncherDesign.agenda => AgendaTokens.inks.hint,
               LauncherDesign.folio => FolioTokens.inks.faint,
               LauncherDesign.umbra => UmbraTokens.inks.faint,
+              LauncherDesign.explorer => ExplorerTokens.inks.faint,
+              LauncherDesign.afterglow => AfterglowTokens.inks.faint,
               LauncherDesign.capillary => CapillaryTokens.resolve(isDark).dim,
               LauncherDesign.omarchy => OmarchyTokens.dim,
               LauncherDesign.newCast => RaycastTokens.muted(isDark),
@@ -1091,6 +1119,8 @@ class LauncherState extends State<Launcher>
             _marketWorkspaceKey!.currentState?.submit();
           } else if (_searchMode == LauncherSearchMode.wizardly) {
             _wizardlyKey.currentState?.submit();
+          } else if (_searchMode == LauncherSearchMode.cliBook) {
+            _cliKey.currentState?.submit();
           } else if (_searchMode == LauncherSearchMode.themeSettings) {
             _themePanelKey.currentState?.focusDesigns();
           } else {
@@ -1139,6 +1169,8 @@ class LauncherState extends State<Launcher>
                 Expanded(child: _buildMarketWorkspace())
               else if (_searchMode == LauncherSearchMode.wizardly)
                 Expanded(child: _buildWizardlyWorkspace())
+              else if (_searchMode == LauncherSearchMode.cliBook)
+                Expanded(child: _buildCliWorkspace())
               else if (_searchMode == LauncherSearchMode.musicPlayer)
                 Expanded(
                   child: LauncherMusicPlayer(
@@ -1444,6 +1476,8 @@ class LauncherState extends State<Launcher>
             _musicPlayerKey.currentState?.navigateBack();
           } else if (_searchMode == LauncherSearchMode.wizardly) {
             _wizardlyKey.currentState?.navigateBack();
+          } else if (_searchMode == LauncherSearchMode.cliBook) {
+            _cliKey.currentState?.navigateBack();
           } else {
             _marketWorkspaceKey?.currentState?.navigateBack();
           }

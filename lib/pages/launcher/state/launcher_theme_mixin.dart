@@ -21,6 +21,11 @@ mixin _LauncherThemeMixin on _LauncherStateMembersMixin {
       LauncherDesign.agenda => GoogleFonts.interTextTheme(baseTheme.textTheme),
       LauncherDesign.folio => GoogleFonts.geistTextTheme(baseTheme.textTheme),
       LauncherDesign.umbra => GoogleFonts.manropeTextTheme(baseTheme.textTheme),
+      LauncherDesign.afterglow => GoogleFonts.onestTextTheme(baseTheme.textTheme),
+      LauncherDesign.explorer => baseTheme.textTheme.apply(
+          fontFamily: 'Segoe UI Variable Text',
+          fontFamilyFallback: const <String>['Segoe UI'],
+        ),
       LauncherDesign.capillary => GoogleFonts.commissionerTextTheme(baseTheme.textTheme),
       LauncherDesign.opticalGlass => GoogleFonts.mulishTextTheme(baseTheme.textTheme),
       LauncherDesign.liquidMetal => GoogleFonts.barlowTextTheme(baseTheme.textTheme),

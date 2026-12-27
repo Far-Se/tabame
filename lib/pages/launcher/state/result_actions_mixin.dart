@@ -70,10 +70,12 @@ mixin _ResultActionsMixin on _LauncherStateMembersMixin {
         QuickMenuFunctions.hideQuickMenu(launcherActivateLastWin: false);
         user.launcherSearchText = '';
       case BookmarkResultKind.cliBook:
-        // Copy the CLI command to clipboard.
-        Clipboard.setData(ClipboardData(text: result.cli!.value));
-        QuickMenuFunctions.hideQuickMenu();
-        user.launcherSearchText = '';
+        // Open it in the `cli ` workspace, where it runs in any of its folders.
+        final CliBookItem cli = result.cli!;
+        CliSessionService.instance.reveal(item: CliBookStore.instance.find(cli.key, cli.value) ?? cli);
+        _controller.value = const TextEditingValue(text: 'cli ', selection: TextSelection.collapsed(offset: 4));
+        _onSearchChanged(_controller.text);
+        _focusSearch();
       case BookmarkResultKind.appItem:
         WinUtils.open(result.app!.path, arguments: result.app!.arguments);
         QuickMenuFunctions.hideQuickMenu(launcherActivateLastWin: false);
@@ -97,7 +99,7 @@ mixin _ResultActionsMixin on _LauncherStateMembersMixin {
     user.launcherSearchText = '';
   }
 
-  /// Drills into [folderPath] inside the Launcher (desktop `;` browse mode).
+  /// Drills into [folderPath] inside the Launcher (desktop `d ` browse mode).
   /// Pushes [folderPath] onto the history stack so "Go back" can pop it.
   void _browseFolder(String folderPath) {
     setState(() {

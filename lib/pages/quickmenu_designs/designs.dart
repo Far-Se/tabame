@@ -1,5 +1,6 @@
 import '../../models/design_settings.dart';
 import '../../widgets/widgets/design_preview.dart';
+import 'design_afterglow.dart';
 import 'design_agenda.dart';
 import 'design_arcade.dart';
 import 'package:flutter/cupertino.dart';
@@ -19,6 +20,7 @@ import 'design_classic.dart';
 import 'design_command_deck.dart';
 import 'design_console.dart';
 // import 'design_family_guy.dart';
+import 'design_explorer.dart';
 import 'design_fluent.dart';
 import 'design_folio.dart';
 import 'design_frontier.dart';
@@ -174,6 +176,8 @@ class _LoadQuickMenuDesignState extends State<LoadQuickMenuDesign> with QuickMen
       QuickMenuDesigns.agenda => MainMenuAgendaWidget(key: ValueKey<int>(_refreshCounter)),
       QuickMenuDesigns.folio => MainMenuFolioWidget(key: ValueKey<int>(_refreshCounter)),
       QuickMenuDesigns.umbra => MainMenuUmbraWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.explorer => MainMenuExplorerWidget(key: ValueKey<int>(_refreshCounter)),
+      QuickMenuDesigns.afterglow => MainMenuAfterglowWidget(key: ValueKey<int>(_refreshCounter)),
       QuickMenuDesigns.ivoryGrove ||
       QuickMenuDesigns.ukiyoe ||
       QuickMenuDesigns.radiant ||

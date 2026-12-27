@@ -38,6 +38,9 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
     if (_searchMode == LauncherSearchMode.wizardly && _activePlugin == null) {
       return _wizardlyKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
     }
+    if (_searchMode == LauncherSearchMode.cliBook && _activePlugin == null) {
+      return _cliKey.currentState?.handleSearchKey(event) ?? KeyEventResult.ignored;
+    }
 
     if (event is KeyDownEvent || event is KeyRepeatEvent) {
       if (event is KeyDownEvent &&
