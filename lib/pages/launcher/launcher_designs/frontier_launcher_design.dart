@@ -111,7 +111,7 @@ class _FrontierSurveyPainter extends CustomPainter {
 
 /// A survey sheet: the selected result is the waypoint, a dashed trail runs to
 /// it from the compass, and the map pans to that result's spot. A legend at
-/// the foot carries the count, a scale bar, and the keys.
+/// the foot carries the count, a scale bar, the date and time, and the keys.
 class FrontierLauncherFrame extends StatelessWidget {
   const FrontierLauncherFrame({
     super.key,
@@ -171,6 +171,12 @@ class _FrontierLegend extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         FrontierScaleBar(inks: inks),
+        // In italic beside the scale bar, like the survey date on a map.
+        DateTimeWidget(
+          padding: const EdgeInsets.only(left: 12),
+          style: FrontierTokens.font(size: 11, color: inks.dim, weight: FontWeight.w400, italic: true)
+              .copyWith(fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]),
+        ),
         const SizedBox(width: 16),
         // Hints are listed by priority. Ones that do not fit wrap to a second
         // line, which the fixed height clips away.

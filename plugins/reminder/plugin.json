@@ -3,9 +3,9 @@
   "name": "Reminders",
   "category": "Productivity",
   "keyword": "reminder",
-  "description": "Set reminders in natural time formats, preview when they will fire, and browse active reminders and history.",
+  "description": "Set one-time or repeating reminders by typing a time or filling in a form, preview when they will fire, and edit active reminders or browse history.",
   "icon": "bell",
   "runtime": "python",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "main.py"
 }

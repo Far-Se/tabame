@@ -587,6 +587,7 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
         onHover: () => _selectResultFromMouse(index),
         icon: quickAction.iconBuilder?.call(context) ?? Icon(Icons.bolt_rounded, size: 15, color: accent),
         title: quickAction.title,
+        badge: quickAction.badgeBuilder?.call(context),
       );
 
       // Some legacy quick actions expose their behavior only through the

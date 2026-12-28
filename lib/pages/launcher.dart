@@ -288,6 +288,7 @@ class LauncherState extends State<Launcher>
       description: 'Create a quick timer',
       usage: r'$timer 1 stretch',
       icon: Icons.timer_outlined,
+      shortcut: 't',
       handler: _buildFunctionTimerResults,
     ),
     _LauncherFunctionCommand(
@@ -300,10 +301,10 @@ class LauncherState extends State<Launcher>
     _LauncherFunctionCommand(
       name: 'translate',
       description: 'Translate text',
-      usage: r'$t hello  •  $t hello from en  •  $t hello from en to ro',
+      usage: r'$tr hello  •  $tr hello from en  •  $tr hello from en to ro',
       icon: Icons.translate_rounded,
       debounce: const Duration(milliseconds: 350),
-      aliases: <String>['t'],
+      shortcut: 'tr',
       streamingHandler: _streamFunctionTranslateResults,
     ),
     _LauncherFunctionCommand(

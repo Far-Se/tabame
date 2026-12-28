@@ -92,6 +92,13 @@ class _RewindLegend extends StatelessWidget {
           Globals.isLauncherPluginActive ? 'PLUGIN' : '$resultCount ${resultCount == 1 ? 'RESULT' : 'RESULTS'}',
           style: RewindTokens.label(color: inks.text),
         ),
+        // The labels' display face is only set in capitals, so the time, in
+        // mixed case, uses the body font.
+        DateTimeWidget(
+          padding: const EdgeInsets.only(left: 14),
+          style: RewindTokens.font(size: 11, color: inks.dim, spacing: 0.5)
+              .copyWith(fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]),
+        ),
         const SizedBox(width: 16),
         // Hints are listed by priority. Ones that do not fit wrap to a second
         // line, which the fixed height clips away.

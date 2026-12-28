@@ -556,7 +556,15 @@ class _PluginFormViewState extends State<PluginFormView> {
 
   Future<void> _pickTime(PluginFormField field, {required bool includeDate}) async {
     final DateTime now = DateTime.now();
-    DateTime date = DateTime.tryParse(_dateValues[field.id] ?? '') ?? now;
+    final String current = _dateValues[field.id] ?? '';
+    DateTime date = DateTime.tryParse(current) ?? now;
+    if (!includeDate) {
+      // A time-only value ("20:30") has no date, so DateTime.tryParse rejects it.
+      final RegExpMatch? clock = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(current.trim());
+      final int hour = clock == null ? 24 : int.parse(clock.group(1)!);
+      final int minute = clock == null ? 60 : int.parse(clock.group(2)!);
+      if (hour < 24 && minute < 60) date = DateTime(now.year, now.month, now.day, hour, minute);
+    }
     if (includeDate) {
       final DateTime? pickedDate = await showDatePicker(
         context: context,

@@ -296,6 +296,7 @@ mixin _LauncherStateMembersMixin on State<Launcher> {
     required IconData icon,
     required List<String> searchTerms,
     required VoidCallback onExecute,
+    String? shortcut,
   });
   Future<void> _handleNotionSearch(LauncherSearchContext context);
   Future<void> _handleObsidianSearch(LauncherSearchContext context);

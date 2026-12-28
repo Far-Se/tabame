@@ -30,8 +30,9 @@ class _UmbraSearchBar extends StatelessWidget {
 }
 
 /// A dashboard in deep space: the query as the page title, fading hairlines
-/// around the results, and an ember status line with the result count at the
-/// foot. Sparse stars and a shaft of light behind everything.
+/// around the results, and an ember status line with the result count and the
+/// date and time at the foot. Sparse stars and a shaft of light behind
+/// everything.
 class UmbraLauncherFrame extends StatelessWidget {
   const UmbraLauncherFrame({
     super.key,
@@ -71,6 +72,10 @@ class UmbraLauncherFrame extends StatelessWidget {
                 Globals.isLauncherPluginActive ? 'Plugin' : '$resultCount ${resultCount == 1 ? 'result' : 'results'}',
                 maxLines: 1,
                 style: UmbraTokens.font(size: 11.5, color: inks.dim, weight: FontWeight.w500),
+              ),
+              DateTimeWidget(
+                padding: const EdgeInsets.only(left: 14),
+                style: launcherTextStyle(umbraTextStyle(size: 11.5, color: inks.dim, tabular: true)),
               ),
               const SizedBox(width: 14),
               // Hints are listed by priority. Ones that do not fit wrap to a

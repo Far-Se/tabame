@@ -258,10 +258,10 @@ Save your everyday destinations with **[Quicklinks](docs/quicklinks.md)**. Searc
 
 ## Function commands (`$`)
 
-Quick one-off tools you can run inline without leaving the box:
+Quick one-off tools you can run inline without leaving the box. Type `$` on its own to list them; commands with a shortcut show it on their row.
 
-- `$timer` - start a quick countdown.
-- `$translate` (or `$t`) - translate text on the spot. Supports `$t hello`, `$t hello from en`, `$t hello from en to ro`.
+- `$timer` (or `$t`) - start a quick countdown, e.g. `$t 5 stretch`.
+- `$translate` (or `$tr`) - translate text on the spot. Supports `$tr hello`, `$tr hello from en`, `$tr hello from en to ro`.
 - `$unit` - convert units (length, mass, temperature, volume, speed, data, area, energy, and more).
 - `$cur` - currency conversion using live rates ([fawazahmed0/currency-api](https://github.com/fawazahmed0/currency-api)).
 - `$c` - a calculator. You can chain equations with `|` and use variables like `x`, `y`, `z`. Example: `$c 75 | x * 20% | x - y`.

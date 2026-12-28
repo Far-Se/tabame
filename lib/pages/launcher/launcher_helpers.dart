@@ -48,6 +48,7 @@ class _LauncherFunctionCommand {
     required this.icon,
     this.handler,
     this.streamingHandler,
+    this.shortcut,
     this.aliases = const <String>[],
     this.debounce = Duration.zero,
   }) : assert(handler != null || streamingHandler != null, 'A command needs a handler or streamingHandler');
@@ -56,6 +57,10 @@ class _LauncherFunctionCommand {
   final String description;
   final String usage;
   final IconData icon;
+
+  /// Short name that runs the command, such as `t` for `$t`. The `$` list
+  /// shows it on the command's row.
+  final String? shortcut;
   final List<String> aliases;
   final Duration debounce;
 
@@ -68,7 +73,7 @@ class _LauncherFunctionCommand {
   /// (e.g. one row per network translation). Preferred over [handler] when set.
   final Future<void> Function(String input, LauncherSearchContext context)? streamingHandler;
 
-  bool matchesName(String value) => value == name || aliases.contains(value);
+  bool matchesName(String value) => value == name || value == shortcut || aliases.contains(value);
 
   bool matchesQuery(String query) {
     final String lower = query.toLowerCase();
@@ -76,6 +81,37 @@ class _LauncherFunctionCommand {
         description.toLowerCase().contains(lower) ||
         usage.toLowerCase().contains(lower) ||
         aliases.any((String alias) => alias.contains(lower));
+  }
+}
+
+/// A function command's shortcut, such as `$t`, at the end of its row in the
+/// `$` list. Styled like the search bar's Ctrl+K hint.
+class _FunctionShortcutChip extends StatelessWidget {
+  const _FunctionShortcutChip({required this.label, required this.accent});
+
+  final String label;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: accent.withAlpha(18),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: accent.withAlpha(40)),
+      ).withLauncherCorners(),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: accent.withAlpha(200),
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
   }
 }
 

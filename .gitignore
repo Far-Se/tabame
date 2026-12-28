@@ -122,4 +122,7 @@ resources/logos_x/
 lib/pages/quickmenu_designs/design_ledger2.dart
 move-plugin.js
 plugins/bookmarks/bookmarks.json
+plugins/pins/pins.json*
+plugins/pins/settings.json
+plugins/pins/cache/
 docs/debugging-ui-freeze.md

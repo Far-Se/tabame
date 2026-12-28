@@ -1,0 +1,11 @@
+{
+  "id": "pins",
+  "name": "Pins",
+  "category": "Productivity",
+  "keyword": "pins",
+  "description": "A Pinterest-style board for your links. Paste a link and Claude Code or Codex adds a picture, description, price, board and tags.",
+  "icon": "pin",
+  "runtime": "python",
+  "version": "1.0.0",
+  "entry": "main.py"
+}

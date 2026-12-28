@@ -1526,19 +1526,42 @@
       "addedDate": "2026-10-29",
       "category": "Productivity",
       "keyword": "reminder",
-      "description": "Set reminders in natural time formats, preview when they will fire, and browse active reminders and history.",
+      "description": "Set one-time or repeating reminders by typing a time or filling in a form, preview when they will fire, and edit active reminders or browse history.",
       "icon": "bell",
       "runtime": "python",
       "author": "Far-Se",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "homepage": "https://github.com/Far-Se/tabame/tree/main/plugins/reminder",
       "files": {
         "plugin.json": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/plugin.json",
         "main.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/main.py",
+        "recurrence.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/recurrence.py",
         "scheduler.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/scheduler.py",
         "time_parser.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/time_parser.py",
         "config.example.json": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/config.example.json",
         "README.md": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/reminder/README.md"
+      }
+    },
+    {
+      "id": "pins",
+      "name": "Pins",
+      "addedDate": "2026-12-27",
+      "category": "Productivity",
+      "keyword": "pins",
+      "description": "A Pinterest-style board for your links. Paste a link and Claude Code or Codex adds a picture, description, price, board and tags.",
+      "icon": "pin",
+      "runtime": "python",
+      "author": "Far-Se",
+      "version": "1.0.0",
+      "homepage": "https://github.com/Far-Se/tabame/tree/main/plugins/pins",
+      "files": {
+        "plugin.json": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/plugin.json",
+        "main.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/main.py",
+        "pins_ai.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/pins_ai.py",
+        "pins_browser.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/pins_browser.py",
+        "pins_fetch.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/pins_fetch.py",
+        "pins_store.py": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/pins_store.py",
+        "README.md": "https://raw.githubusercontent.com/Far-Se/tabame/main/plugins/pins/README.md"
       }
     }
   ]

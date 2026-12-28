@@ -79,7 +79,8 @@ class AfterglowLauncherFrame extends StatelessWidget {
   }
 }
 
-/// The result count, with the launcher's keys on the right.
+/// The result count and the date and time, with the launcher's keys on the
+/// right.
 class _AfterglowFooter extends StatelessWidget {
   const _AfterglowFooter({required this.inks, required this.resultCount});
 
@@ -93,6 +94,10 @@ class _AfterglowFooter extends StatelessWidget {
           Text(
             Globals.isLauncherPluginActive ? 'Plugin' : '$resultCount ${resultCount == 1 ? 'result' : 'results'}',
             maxLines: 1,
+            style: launcherTextStyle(afterglowTextStyle(size: 11.5, color: inks.dim, tabular: true)),
+          ),
+          DateTimeWidget(
+            padding: const EdgeInsets.only(left: 14),
             style: launcherTextStyle(afterglowTextStyle(size: 11.5, color: inks.dim, tabular: true)),
           ),
           const SizedBox(width: 14),

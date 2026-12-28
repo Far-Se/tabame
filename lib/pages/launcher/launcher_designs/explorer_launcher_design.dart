@@ -96,7 +96,7 @@ class ExplorerLauncherFrame extends StatelessWidget {
   }
 }
 
-/// "80 items", with the launcher's keys on the right.
+/// "80 items" and the date and time, with the launcher's keys on the right.
 class _ExplorerStatusStrip extends StatelessWidget {
   const _ExplorerStatusStrip({required this.inks, required this.resultCount});
 
@@ -110,6 +110,11 @@ class _ExplorerStatusStrip extends StatelessWidget {
           Text(
             Globals.isLauncherPluginActive ? 'Plugin' : '$resultCount ${resultCount == 1 ? 'item' : 'items'}',
             maxLines: 1,
+            style: launcherTextStyle(explorerTextStyle(size: 11.5, color: inks.dim, tabular: true)),
+          ),
+          // Another status bar item, set like the count.
+          DateTimeWidget(
+            padding: const EdgeInsets.only(left: 16),
             style: launcherTextStyle(explorerTextStyle(size: 11.5, color: inks.dim, tabular: true)),
           ),
           const SizedBox(width: 14),

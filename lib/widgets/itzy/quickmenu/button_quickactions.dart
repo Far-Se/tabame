@@ -49,6 +49,7 @@ class QuickActionMenuEntry {
     required this.searchTerms,
     required this.builder,
     this.iconBuilder,
+    this.badgeBuilder,
     this.onExecute,
     this.allowRenderedFallbackExecute = true,
   });
@@ -58,6 +59,10 @@ class QuickActionMenuEntry {
   final List<String> searchTerms;
   final WidgetBuilder builder;
   final WidgetBuilder? iconBuilder;
+
+  /// Trailing badge for Launcher designs that draw their own row from [title]
+  /// and [iconBuilder] instead of [builder], such as a command's `$t` shortcut.
+  final WidgetBuilder? badgeBuilder;
   final VoidCallback? onExecute;
   final bool allowRenderedFallbackExecute;
 

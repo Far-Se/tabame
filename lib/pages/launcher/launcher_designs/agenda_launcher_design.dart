@@ -43,7 +43,8 @@ class _AgendaSearchBar extends StatelessWidget {
 }
 
 /// A calendar widget: the desktop wallpaper with the clock and the week, then
-/// frosted glass with the query field and result cards.
+/// frosted glass with the query field and result cards, and the date and time
+/// at the foot.
 class AgendaLauncherFrame extends StatelessWidget {
   const AgendaLauncherFrame({super.key, required this.searchChild, required this.child});
 
@@ -70,6 +71,16 @@ class AgendaLauncherFrame extends StatelessWidget {
           ),
           searchChild,
           Flexible(fit: FlexFit.loose, child: child),
+          // On its own strip under the cards, so results never scroll beneath
+          // it. The padding belongs to the widget, so the strip collapses when
+          // the widget hides in a narrow window.
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: DateTimeWidget(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              style: launcherTextStyle(agendaTextStyle(size: 11.5, color: inks.dim, tabular: true)),
+            ),
+          ),
         ]),
       ),
     );

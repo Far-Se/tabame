@@ -45,7 +45,8 @@ class _FolioSearchBar extends StatelessWidget {
 
 /// A browser sidebar's "Search tabs" popover over a dot-matrix page: frosted
 /// glass with the dot field rising from the lower right, the query in a soft
-/// field, tab-like rows, and a status pill with the result count at the foot.
+/// field, tab-like rows, and at the foot a status pill with the result count,
+/// then the date and time.
 class FolioLauncherFrame extends StatelessWidget {
   const FolioLauncherFrame({
     super.key,
@@ -79,6 +80,10 @@ class FolioLauncherFrame extends StatelessWidget {
                 label: Globals.isLauncherPluginActive
                     ? 'Plugin'
                     : '$resultCount ${resultCount == 1 ? 'result' : 'results'}',
+              ),
+              DateTimeWidget(
+                padding: const EdgeInsets.only(left: 10),
+                style: launcherTextStyle(folioTextStyle(size: 11.5, color: inks.dim, tabular: true)),
               ),
               const SizedBox(width: 14),
               // Hints are listed by priority. Ones that do not fit wrap to a

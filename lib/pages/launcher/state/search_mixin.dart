@@ -1154,12 +1154,20 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
   }
 
   QuickActionMenuEntry _buildFunctionSuggestionAction(_LauncherFunctionCommand command) {
+    final String? shortcut = command.shortcut == null ? null : '\$${command.shortcut}';
     return _buildFunctionAction(
       id: 'function-help:${command.name}',
       title: command.name,
       subtitle: '${command.description} - ${command.usage}',
       icon: command.icon,
-      searchTerms: <String>[command.name, command.description, command.usage, ...command.aliases],
+      shortcut: shortcut,
+      searchTerms: <String>[
+        command.name,
+        command.description,
+        command.usage,
+        ...command.aliases,
+        if (shortcut != null) shortcut,
+      ],
       onExecute: () {
         _controller.text = '\$${command.name} ';
         // _controller.selection = TextSelection.fromPosition(TextPosition(offset: _controller.text.length));
@@ -1176,8 +1184,8 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
       return <LauncherSearchResultItem>[
         const LauncherSearchResultItem.info(LauncherInfoResult(
           id: 'function-timer-help',
-          title: r'Type $timer {minutes} {message}',
-          subtitle: r'Example: $timer 1 stretch',
+          title: r'Type $t {minutes} {message}',
+          subtitle: r'Example: $t 1 stretch',
           icon: Icons.timer_outlined,
         )),
       ];
@@ -1604,7 +1612,7 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         LauncherSearchResultItem.info(LauncherInfoResult(
           id: 'function-translate-help',
           title: 'Translate text',
-          subtitle: r'$t hello (saved langs) • $t hello from en • $t hello from en to ro',
+          subtitle: r'$tr hello (saved langs) • $tr hello from en • $tr hello from en to ro',
           icon: Icons.translate_rounded,
         )),
       ], isSearching: false);
@@ -1749,12 +1757,21 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
     required IconData icon,
     required List<String> searchTerms,
     required VoidCallback onExecute,
+    String? shortcut,
   }) {
     return QuickActionMenuEntry(
       id: id,
       title: title,
       searchTerms: searchTerms,
       onExecute: onExecute,
+      badgeBuilder: shortcut == null
+          ? null
+          : (BuildContext context) => LauncherKindBadge(
+                icon: Icons.keyboard_rounded,
+                label: shortcut,
+                color: Design.accent,
+                accent: Design.accent,
+              ),
       builder: (BuildContext context) {
         final ThemeData theme = Theme.of(context);
         final Color accent = Design.accent;
@@ -1801,6 +1818,11 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
                     ],
                   ),
                 ),
+                if (shortcut != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  _FunctionShortcutChip(label: shortcut, accent: accent),
+                  const SizedBox(width: 8),
+                ],
                 Icon(Icons.keyboard_return_rounded, size: 14, color: onSurface.withAlpha(100)),
               ],
             ),
