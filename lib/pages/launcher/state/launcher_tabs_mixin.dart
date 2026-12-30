@@ -22,6 +22,10 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
   /// reopen and refreshes like a freshly opened launcher.
   bool _leftWhileActiveTab = false;
 
+  /// Identifies the current [_focusSearchOnShow] retries; bumping it ends
+  /// them.
+  int _showFocusRequest = 0;
+
   LauncherSession get _session => LauncherSession.instance;
 
   bool get _isActiveTab {
@@ -43,6 +47,7 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
     if (tab == null) return;
     _handledForeground = widget.isForeground;
     _session.addListener(_onLauncherSessionChanged);
+    FocusManager.instance.addEarlyKeyEventHandler(_onTabEarlyKeyEvent);
     // A new tab starts without a plugin, whatever the previous tab showed.
     if (widget.isForeground) Globals.isLauncherPluginActive = false;
     final String quickAction = tab.takePendingQuickAction();
@@ -54,7 +59,9 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
 
   void _disposeLauncherTabs() {
     if (widget.tab == null) return;
+    _showFocusRequest++;
     _session.removeListener(_onLauncherSessionChanged);
+    FocusManager.instance.removeEarlyKeyEventHandler(_onTabEarlyKeyEvent);
   }
 
   /// Keeps the visible tab strip current. Tabs behind it are rebuilt by the
@@ -85,6 +92,7 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
 
   void _onLeftForeground() {
     _leftWhileActiveTab = _isActiveTab;
+    _showFocusRequest++;
     _keyRepeatTimer?.cancel();
     _lastPressedKey = null;
     _isRepeatingKey.value = false;
@@ -133,7 +141,52 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
       }
     }
     // On a plain tab switch the window refresh loop updates window results.
-    _requestLauncherFocus();
+    _focusSearchOnShow();
+  }
+
+  /// Puts the caret in the search field whenever this tab is shown: when the
+  /// launcher reopens on it, and when the user switches to it.
+  ///
+  /// The tab lost its focus while hidden. The usual focus rules
+  /// ([_canFocusLauncher]) never move focus off a plugin form, detail, chat
+  /// or preview view, so a plugin tab came back with nothing focused: typing
+  /// and the tab shortcuts went nowhere. The window's activation and
+  /// Flutter's own focus restore settle over the first few hundred
+  /// milliseconds, so the request is repeated until then. It stops as soon as
+  /// the user clicks or presses a key, which may move focus on purpose.
+  void _focusSearchOnShow() {
+    final int request = ++_showFocusRequest;
+    void focus() {
+      if (request != _showFocusRequest || !_canFocusSearchOnShow) return;
+      if (!_searchFocusNode.hasPrimaryFocus) _focusSearch();
+    }
+
+    focus();
+    WidgetsBinding.instance.addPostFrameCallback((_) => focus());
+    for (final int delay in const <int>[16, 60, 150, 300]) {
+      Timer(Duration(milliseconds: delay), focus);
+    }
+  }
+
+  /// Like [_canFocusLauncher], without the rules that leave focus with a
+  /// plugin view: those protect what the user is doing in it, and nothing is
+  /// in progress while the tab is first shown. An open dialog keeps focus.
+  bool get _canFocusSearchOnShow =>
+      mounted &&
+      widget.isForeground &&
+      _isActiveTab &&
+      QuickMenuFunctions.isQuickMenuVisible &&
+      Globals.quickMenuPage == QuickMenuPage.launcher &&
+      !Navigator.of(context).canPop();
+
+  /// Ends the focus retries of [_focusSearchOnShow].
+  void _endFocusSearchOnShow() => _showFocusRequest++;
+
+  /// Sees every key press before focus routes it. A key pressed while the tab
+  /// is shown, such as an arrow that moves to the results, ends the retries.
+  KeyEventResult _onTabEarlyKeyEvent(KeyEvent event) {
+    if (event is KeyDownEvent) _endFocusSearchOnShow();
+    return KeyEventResult.ignored;
   }
 
   /// Gives the window the width this tab needs: wide while its plugin shows a

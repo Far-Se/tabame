@@ -1531,6 +1531,8 @@ class LauncherState extends State<Launcher>
         child: Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (PointerDownEvent event) {
+            // A click may move focus on purpose; stop moving it back.
+            _endFocusSearchOnShow();
             if ((event.buttons & kBackMouseButton) == 0) return;
             if (_searchMode == LauncherSearchMode.musicPlayer) {
               _musicPlayerKey.currentState?.navigateBack();
