@@ -396,4 +396,14 @@ mixin _LauncherStateMembersMixin on State<Launcher> {
   PluginEventScope get _topPluginScope;
   void _openLauncherPanel(BuildContext context, Widget child);
   Future<void> _openQuicklink(LauncherQuicklinkResult result);
+  Future<void> _refreshWindowsBeforeSearch();
+
+  // Tabs and saved sessions (_LauncherTabsMixin).
+  bool get _isActiveTab;
+  bool get _isParked;
+  bool get _keepsSessionAlive;
+  KeyEventResult _handleTabShortcut(KeyEvent event);
+  KeyEventResult _handleSessionFallbackShortcut(KeyEvent event);
+  bool _openHandoffTab(String pending, String quickAction);
+  Future<void> _syncPluginWindowWidth();
 }

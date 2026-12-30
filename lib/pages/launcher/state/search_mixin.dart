@@ -29,7 +29,10 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
   }
 
   void _onSearchChanged(String query) {
-    user.launcherSearchText = query;
+    if (_isActiveTab) user.launcherSearchText = query;
+    // Names the tab after its query.
+    final LauncherTab? tab = widget.tab;
+    if (tab != null) LauncherSession.instance.updateQuery(tab, query);
 
     if (query != _keyboardNavigationQuery) {
       _keyboardNavigationQuery = query;
@@ -158,7 +161,14 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         searchMode == LauncherSearchMode.filesOnly ||
         searchMode == LauncherSearchMode.mixed;
 
-    if (isFileBrowsingMode && normalizedQuery.isNotEmpty) {
+    // A pasted Explorer path (`C:\…`, `"C:\…"`, `C:\\…`, `\\server\share`)
+    // shows that file/folder directly. Skipped while browsing a folder: the
+    // browse keeps the pasted path as its query, so it must list contents.
+    final String? pastedPath = searchMode == LauncherSearchMode.mixed && _folderBrowsingStack.isEmpty
+        ? LauncherPathInput.tryParse(query)
+        : null;
+
+    if (isFileBrowsingMode && normalizedQuery.isNotEmpty && pastedPath == null) {
       _syncChangedFoldersAndRefresh(query, normalizedQuery, searchMode);
     }
     final LauncherSearchContext context = LauncherSearchContext(
@@ -249,6 +259,10 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         _handleSpotifyCommand(context);
         break;
       default:
+        if (pastedPath != null) {
+          PathSearchHandler.handle(context, pastedPath);
+          break;
+        }
         if (searchMode == LauncherSearchMode.mixed && _isMathCurrencyShorthand(context.normalizedQuery)) {
           _handleMathCurrencyShorthand(context);
           break;

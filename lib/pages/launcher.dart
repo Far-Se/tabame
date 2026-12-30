@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show kBackMouseButton, PointerDownEvent;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -68,6 +69,7 @@ import 'launcher/search/browser_tabs_search_handler.dart';
 import 'launcher/search/browser_media_search_handler.dart';
 import 'launcher/search/desktop_search_handler.dart';
 import 'launcher/search/launcher_search_context.dart';
+import 'launcher/search/path_search_handler.dart';
 import 'launcher/search/recent_search_handler.dart';
 import 'launcher/search/search_handler.dart';
 import 'launcher/search/search_utils.dart';
@@ -88,6 +90,7 @@ import 'launcher/markets/market_models.dart';
 import 'launcher/theme/launcher_theme_panel.dart';
 
 import 'launcher/launcher_design_builder.dart';
+import 'launcher/core/launcher_path_input.dart';
 import 'launcher/core/launcher_result_executor.dart';
 import 'launcher/plugins/plugin_actions_panel.dart';
 import 'launcher/plugins/plugin_debug_console.dart';
@@ -102,6 +105,8 @@ import 'launcher/services/windows_terminal_service.dart';
 import 'launcher/quicklinks/quicklink_search.dart';
 import 'launcher/quicklinks/quicklink_ui.dart';
 import 'launcher/quicklinks/quicklink_store.dart';
+import 'launcher/session/launcher_session.dart';
+import 'launcher/session/launcher_tab_strip.dart';
 
 export 'launcher/result/result_item_bookmark.dart' show BookmarkSearchResult, BookmarkResultKind;
 part 'launcher/launcher_helpers.dart';
@@ -117,6 +122,7 @@ part 'launcher/state/keyboard_navigation_mixin.dart';
 part 'launcher/state/search_mixin.dart';
 part 'launcher/state/result_actions_mixin.dart';
 part 'launcher/state/result_row_builders_mixin.dart';
+part 'launcher/state/launcher_tabs_mixin.dart';
 
 // ---------------------------------------------------------------------------
 // State
@@ -127,11 +133,21 @@ part 'launcher/state/result_row_builders_mixin.dart';
 // ---------------------------------------------------------------------------
 
 class Launcher extends StatefulWidget {
-  const Launcher({super.key}) : _previewFileSearch = false;
+  const Launcher({super.key, this.tab, this.isForeground = true}) : _previewFileSearch = false;
 
-  const Launcher.fileSearchPreview({super.key}) : _previewFileSearch = true;
+  const Launcher.fileSearchPreview({super.key})
+      : _previewFileSearch = true,
+        tab = null,
+        isForeground = true;
 
   final bool _previewFileSearch;
+
+  /// The session tab this launcher shows. Null for an untabbed launcher
+  /// (design previews and warm-up), which keeps the original behaviour.
+  final LauncherTab? tab;
+
+  /// False while the tab is behind another tab or parked by the QuickMenu.
+  final bool isForeground;
 
   @override
   LauncherState createState() => LauncherState();
@@ -143,6 +159,7 @@ class LauncherState extends State<Launcher>
         QuickMenuTriggers,
         SingleTickerProviderStateMixin,
         _LauncherStateMembersMixin,
+        _LauncherTabsMixin,
         _LauncherThemeMixin,
         _LauncherLayoutMixin,
         _PluginHostMixin,
@@ -222,7 +239,7 @@ class LauncherState extends State<Launcher>
   }
 
   void _reloadQuicklinks() {
-    if (mounted) _onSearchChanged(_controller.text);
+    if (mounted && _isActiveTab) _onSearchChanged(_controller.text);
   }
 
   List<LauncherSearchResultItem> _results = <LauncherSearchResultItem>[];
@@ -601,10 +618,11 @@ class LauncherState extends State<Launcher>
     //     setState(() {});
     //   });
     // } else {
-    _controller.text = user.launcherSearchText;
+    _controller.text = widget.tab?.query ?? user.launcherSearchText;
     // }
     // _controller.selection = TextSelection.fromPosition(TextPosition(offset: _controller.text.length));
     _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+    _initLauncherTabs();
     Globals.quickMenuSearchInputVersion.addListener(_consumePendingQuickMenuSearchInput);
     FocusManager.instance.addListener(_onFocusManagerChanged);
     FocusManager.instance.addEarlyKeyEventHandler(_onLauncherSuspendKey);
@@ -646,13 +664,22 @@ class LauncherState extends State<Launcher>
   }
 
   @override
+  void didUpdateWidget(Launcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_previewOnly) _onLauncherWidgetUpdated(oldWidget);
+  }
+
+  @override
   void onWindowResize() => _onPluginWindowResize();
 
   @override
   void onWindowResized() => _onPluginWindowResized();
 
+  // A saved session parks the launcher instead of closing it, so its plugins
+  // keep running until the user comes back.
   @override
   Future<void> onQuickMenuSwitchedPage(QuickMenuPage newType, QuickMenuPage oldType, bool visible) async {
+    if (_keepsSessionAlive) return;
     if (oldType == QuickMenuPage.launcher && newType != QuickMenuPage.launcher) {
       _deactivatePlugin();
     }
@@ -660,12 +687,21 @@ class LauncherState extends State<Launcher>
 
   @override
   Future<void> onQuickMenuToggled(bool visible, QuickMenuPage type) async {
+    if (_keepsSessionAlive) return;
     if (!visible) _deactivatePlugin();
+  }
+
+  @override
+  Future<void> onQuickMenuVisible(QuickMenuPage type, bool center) async {
+    // The QuickMenu resets the window to the launcher width when it opens; a
+    // resumed tab whose plugin wants a wide window widens it again.
+    if (type == QuickMenuPage.launcher && widget.tab != null && _isActiveTab) unawaited(_syncPluginWindowWidth());
   }
 
   KeyEventResult _onLauncherSuspendKey(KeyEvent event) {
     if (!Platform.isWindows ||
         !mounted ||
+        !_isActiveTab ||
         Globals.isStandaloneLauncher ||
         Globals.quickMenuPage != QuickMenuPage.launcher ||
         !QuickMenuFunctions.isQuickMenuVisible) return KeyEventResult.ignored;
@@ -700,9 +736,17 @@ class LauncherState extends State<Launcher>
       super.dispose();
       return;
     }
+    // Shared launcher state (page, window, pending input) belongs to the
+    // launcher on screen. A tab that closed, or one disposed while parked or
+    // behind another tab, leaves it alone.
+    final LauncherTab? tab = widget.tab;
+    final bool ownsLauncherTeardown = tab == null || (widget.isForeground && !tab.isClosing);
+    _disposeLauncherTabs();
     QuicklinkStore.changes.removeListener(_reloadQuicklinks);
-    QuickMenuFunctions.clearPreservedLauncherState();
-    Globals.quickMenuPage = QuickMenuPage.quickMenu;
+    if (ownsLauncherTeardown) {
+      QuickMenuFunctions.clearPreservedLauncherState();
+      Globals.quickMenuPage = QuickMenuPage.quickMenu;
+    }
     WindowManager.instance.removeListener(this);
     QuickMenuFunctions.removeListener(this);
     _searchToken.dispose();
@@ -717,29 +761,31 @@ class LauncherState extends State<Launcher>
     _pluginSelectedIdsByScope.clear();
     _pluginPageSelectionIds.clear();
     _pluginPageHistory.clear();
-    Globals.isLauncherPluginActive = false;
     _pluginWindowTransitionVersion++;
     _pluginWindowTransitionController.stop();
-    _restorePluginWindowWidth(animate: false);
-    unawaited(WindowManager.instance.setOpacity(1));
+    if (ownsLauncherTeardown) {
+      Globals.isLauncherPluginActive = false;
+      _restorePluginWindowWidth(animate: false);
+      unawaited(WindowManager.instance.setOpacity(1));
+    }
     _pluginWindowTransitionController.dispose();
     _resultKeys.clear();
     _quickActionKeys.clear();
 
-    user.launcherSearchText = '';
+    if (ownsLauncherTeardown) user.launcherSearchText = '';
     Globals.quickMenuSearchInputVersion.removeListener(_consumePendingQuickMenuSearchInput);
     FocusManager.instance.removeListener(_onFocusManagerChanged);
     FocusManager.instance.removeEarlyKeyEventHandler(_onLauncherSuspendKey);
     _isRepeatingKey.dispose();
 
-    if (!FileIndexer.instance.isIndexing) {
+    if (ownsLauncherTeardown && !FileIndexer.instance.isIndexing) {
       // Only close if we are certain no background work is running.
       // FileIndexDb will reopen automatically on next access if needed.
       FileIndexDb.instance.close();
     }
     // If indexing is still in progress, leave the DB open; it will be
     // closed the next time the launcher disposes while idle.
-    Globals.clearQuickMenuSearchInput();
+    if (ownsLauncherTeardown) Globals.clearQuickMenuSearchInput();
 
     _searchDebounce?.cancel();
     _infoTimer?.cancel();
@@ -774,12 +820,14 @@ class LauncherState extends State<Launcher>
 
   @override
   void requestQuickMenuFocus() {
+    if (!_isActiveTab) return;
     _requestLauncherFocus(focusWindow: true);
-    if (_activePlugin != null) _pluginHost.sendFocus();
+    if (_activePlugin != null && !_isParked) _pluginHost.sendFocus();
   }
 
   @override
   void onLauncherResumed(FocusNode? previousFocusNode) {
+    if (!_isActiveTab) return;
     unawaited(windowManager.focus());
 
     final FocusNode? focusNode = previousFocusNode;
@@ -800,6 +848,7 @@ class LauncherState extends State<Launcher>
 
   bool get _canFocusLauncher {
     if (!mounted) return false;
+    if (!_isActiveTab) return false;
     if (!QuickMenuFunctions.isQuickMenuVisible) return false;
     if (Globals.quickMenuPage != QuickMenuPage.launcher) return false;
     if (Navigator.of(context).canPop()) return false;
@@ -978,7 +1027,8 @@ class LauncherState extends State<Launcher>
       },
       onSearchRequested: _focusSearch,
       hasSearchSelection: () => !_controller.selection.isCollapsed,
-      isVisible: () => QuickMenuFunctions.isQuickMenuVisible && Globals.quickMenuPage == QuickMenuPage.launcher,
+      isVisible: () =>
+          _isActiveTab && QuickMenuFunctions.isQuickMenuVisible && Globals.quickMenuPage == QuickMenuPage.launcher,
       onExit: () {
         _controller.clear();
         _onSearchChanged('');
@@ -994,7 +1044,8 @@ class LauncherState extends State<Launcher>
       key: crypto ? _cryptoMarketKey : _stockMarketKey,
       kind: crypto ? MarketKind.crypto : MarketKind.stock,
       query: LauncherQuery.parse(_controller.text).normalized,
-      isVisible: () => QuickMenuFunctions.isQuickMenuVisible && Globals.quickMenuPage == QuickMenuPage.launcher,
+      isVisible: () =>
+          _isActiveTab && QuickMenuFunctions.isQuickMenuVisible && Globals.quickMenuPage == QuickMenuPage.launcher,
       onSearchRequested: _focusSearch,
       onClearSearch: () {
         _controller.value = TextEditingValue(text: prefix, selection: TextSelection.collapsed(offset: prefix.length));
@@ -1112,7 +1163,7 @@ class LauncherState extends State<Launcher>
             right: !isOmarchy && !isTui && (_infoText != null || _copiedFiles.isNotEmpty) ? 120 : 8,
           ),
         ),
-        onChanged: _onSearchChanged,
+        onChanged: _onSearchFieldChanged,
         onSubmitted: (String query) {
           if (_searchMode == LauncherSearchMode.musicPlayer) {
             _musicPlayerKey.currentState?.submit();
@@ -1135,6 +1186,7 @@ class LauncherState extends State<Launcher>
     final double availableHeight = _previewOnly ? MediaQuery.sizeOf(context).height : Win32.getSize().height.toDouble();
     final double resultsHeight =
         math.max(0, math.min(_resultsMaxHeight - _resultsHeightInset, availableHeight - _resultsHeightInset));
+    final Widget? tabStrip = _buildLauncherTabStrip(accent, onSurface);
     final Widget resultsContent = Focus(
       focusNode: _resultsFocusNode,
       skipTraversal: true,
@@ -1146,6 +1198,7 @@ class LauncherState extends State<Launcher>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              if (tabStrip != null) tabStrip,
               if (_activePlugin == null && !hasInput && _results.isNotEmpty)
                 _buildResultsHeaderWithBadges(accent, onSurface),
               if (_activePlugin != null)
@@ -1467,26 +1520,33 @@ class LauncherState extends State<Launcher>
 
     final Widget appearanceFrame = _buildLauncherAppearanceFrame(frame);
 
-    return Theme(
-      data: launcherThemeData,
-      child: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (PointerDownEvent event) {
-          if ((event.buttons & kBackMouseButton) == 0) return;
-          if (_searchMode == LauncherSearchMode.musicPlayer) {
-            _musicPlayerKey.currentState?.navigateBack();
-          } else if (_searchMode == LauncherSearchMode.wizardly) {
-            _wizardlyKey.currentState?.navigateBack();
-          } else if (_searchMode == LauncherSearchMode.cliBook) {
-            _cliKey.currentState?.navigateBack();
-          } else {
-            _marketWorkspaceKey?.currentState?.navigateBack();
-          }
-        },
-        child: GestureDetector(
+    return Focus(
+      // Tab and session shortcuts still work while a plugin form or workspace
+      // field has focus, once that control has passed on the key.
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onLauncherTreeKeyEvent,
+      child: Theme(
+        data: launcherThemeData,
+        child: Listener(
           behavior: HitTestBehavior.translucent,
-          onSecondaryTap: _openActionsForActiveResult,
-          child: LauncherTheme(data: launcherTheme, palette: palette, child: appearanceFrame),
+          onPointerDown: (PointerDownEvent event) {
+            if ((event.buttons & kBackMouseButton) == 0) return;
+            if (_searchMode == LauncherSearchMode.musicPlayer) {
+              _musicPlayerKey.currentState?.navigateBack();
+            } else if (_searchMode == LauncherSearchMode.wizardly) {
+              _wizardlyKey.currentState?.navigateBack();
+            } else if (_searchMode == LauncherSearchMode.cliBook) {
+              _cliKey.currentState?.navigateBack();
+            } else {
+              _marketWorkspaceKey?.currentState?.navigateBack();
+            }
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTap: _openActionsForActiveResult,
+            child: LauncherTheme(data: launcherTheme, palette: palette, child: appearanceFrame),
+          ),
         ),
       ),
     );

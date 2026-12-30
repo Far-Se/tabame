@@ -63,8 +63,8 @@ class Boxes {
     // First-run defaults
     if (pref.getString("language") == null) {
       await pref.setBool("DEBUGGING", false);
-      await pref.setInt("quickMenuDesign", 0);
-      await pref.setInt("launcherDesign", 0);
+      await pref.setInt("quickMenuDesign", QuickMenuDesigns.explorer.index);
+      await pref.setInt("launcherDesign", LauncherDesign.explorer.index);
       // await pref.setInt("quickMenuDesign", Random().nextInt(QuickMenuDesigns.values.length));
       // await pref.setInt("launcherDesign", Random().nextInt(LauncherDesign.values.length));
       await pref.setInt("taskBarAppsStyle", TaskBarAppsStyle.activeMonitorFirst.index);

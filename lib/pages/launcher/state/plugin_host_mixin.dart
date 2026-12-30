@@ -93,7 +93,7 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
     final String pluginQuery = PluginRegistry.queryAfterKeyword(query, plugin);
     final bool switching = _activePlugin?.id != plugin.id;
     _activePlugin = plugin;
-    Globals.isLauncherPluginActive = true;
+    if (_isActiveTab) Globals.isLauncherPluginActive = true;
 
     if (switching) {
       _pluginSubmitPending = false;
@@ -138,7 +138,7 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
     _pluginSelectedIdsByScope.clear();
     _pluginPageSelectionIds.clear();
     _pluginPageHistory.clear();
-    Globals.isLauncherPluginActive = false;
+    if (_isActiveTab) Globals.isLauncherPluginActive = false;
     unawaited(_pluginHost.deactivate());
     _restorePluginWindowWidth();
     if (mounted) {
@@ -352,6 +352,8 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
   /// scripts don't have to shell out to `clip`/`start` themselves.
   void _onPluginCommand(PluginCommand command) {
     if (!mounted || _activePlugin == null) return;
+    // A tab that isn't on screen must not close or paste over whatever is.
+    if (_isParked && (command.name == 'hide' || command.name == 'paste')) return;
     switch (command.name) {
       case 'copy':
         Clipboard.setData(ClipboardData(text: command.text ?? ''));
@@ -631,7 +633,7 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
   /// plugin may continue sending frames while the user drags the edge, so stop
   /// any pending automatic collapse as soon as resizing begins.
   void _onPluginWindowResize() {
-    if (!mounted || !Globals.isLauncherPluginActive || !_pluginWindowWidened) return;
+    if (!mounted || _isParked || !Globals.isLauncherPluginActive || !_pluginWindowWidened) return;
     _pluginWindowUserResized = true;
     _pluginWidthCollapseTimer?.cancel();
     _pluginWidthCollapseTimer = null;
@@ -647,7 +649,7 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
   /// the saved launcher width. Persist only resizes that were identified as a
   /// user drag so a plugin's automatic wide/narrow changes are never saved.
   void _onPluginWindowResized() {
-    if (!mounted || !_pluginWindowUserResized) return;
+    if (!mounted || _isParked || !_pluginWindowUserResized) return;
     unawaited(_persistPluginWindowWidth());
   }
 
@@ -663,6 +665,9 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
   }
 
   void _applyPluginWindowWidth(bool wide) {
+    // The window belongs to the tab on screen; this tab reapplies its width
+    // when it comes forward (_syncPluginWindowWidth).
+    if (_isParked) return;
     if (_pluginWindowUserResized) {
       _pluginWidthCollapseTimer?.cancel();
       _pluginWidthCollapseTimer = null;
@@ -696,7 +701,7 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
     _pluginWidthCollapseTimer?.cancel();
     _pluginWidthCollapseTimer = null;
     if (!_pluginWindowWidened) return;
-    if (_pluginWindowUserResized) {
+    if (_pluginWindowUserResized || _isParked) {
       _pluginWindowWidened = false;
       return;
     }
@@ -1333,14 +1338,12 @@ mixin _PluginHostMixin on _LauncherStateMembersMixin {
     bool matchesAt(PluginManifest plugin, bool Function(String text) test) {
       final String keyword = PluginRegistry.launchKeyword(plugin).toLowerCase();
       final String title = plugin.name.trim().toLowerCase();
-      return test(keyword.startsWith(lowerShortcut) ? keyword.substring(lowerShortcut.length) : keyword) ||
-          test(title);
+      return test(keyword.startsWith(lowerShortcut) ? keyword.substring(lowerShortcut.length) : keyword) || test(title);
     }
 
     final List<PluginManifest> matches = PluginRegistry.manifests
         .where(
-          (PluginManifest plugin) =>
-              plugin.enabled && matchesAt(plugin, (String text) => text.contains(needle)),
+          (PluginManifest plugin) => plugin.enabled && matchesAt(plugin, (String text) => text.contains(needle)),
         )
         .toList()
       ..sort((PluginManifest a, PluginManifest b) {

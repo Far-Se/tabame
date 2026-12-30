@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tabame/models/classes/app_items.dart';
 import 'package:tabame/models/classes/saved_maps.dart';
+import 'package:tabame/pages/launcher/core/launcher_path_input.dart';
 import 'package:tabame/pages/launcher/core/launcher_query.dart';
 import 'package:tabame/pages/launcher/core/launcher_result.dart';
 import 'package:tabame/pages/launcher/result/result_item_bookmark.dart';
@@ -126,6 +127,47 @@ void main() {
         objectType: 'page',
       );
       expect(LauncherSearchResultItem.notion(notion).id, 'notion:notion-page');
+    });
+  });
+
+  group('LauncherPathInput', () {
+    const Map<String, String> env = <String, String>{'USERPROFILE': r'C:\Users\me'};
+    String? parse(String query) => LauncherPathInput.tryParse(query, environment: env);
+
+    test('normalizes pasted Explorer paths', () {
+      final Map<String, String> cases = <String, String>{
+        r'C:\Users\me\file.txt': r'C:\Users\me\file.txt',
+        r'"C:\Users\me\file.txt"': r'C:\Users\me\file.txt',
+        r'  C:\Users\me\  ': r'C:\Users\me',
+        r'C:\\Users\\me\\file.txt': r'C:\Users\me\file.txt',
+        'C:/Users/me/file.txt': r'C:\Users\me\file.txt',
+        r'c:\\Users//me': r'C:\Users\me',
+        'C:': r'C:\',
+        r'C:\': r'C:\',
+        r'\\server\share\dir\': r'\\server\share\dir',
+        r'\\\\server\\share\\dir': r'\\server\share\dir',
+        'file:///C:/Users/me/My%20Doc.txt': r'C:\Users\me\My Doc.txt',
+        r'%userprofile%\Desktop': r'C:\Users\me\Desktop',
+      };
+      cases.forEach((String input, String expected) {
+        expect(parse(input), expected, reason: input);
+      });
+    });
+
+    test('ignores ordinary search text', () {
+      for (final String input in <String>[
+        'chrome',
+        'C',
+        'c: drive',
+        'notes/todo',
+        r'\\server',
+        r'C:\a|b',
+        r'C:\a' '\n' r'D:\b',
+        'https://example.com/a',
+        r'%NOPE%\x',
+      ]) {
+        expect(parse(input), isNull, reason: input);
+      }
     });
   });
 }

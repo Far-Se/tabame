@@ -15,6 +15,15 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
       return KeyEventResult.ignored;
     }
 
+    // Tab switching works in every mode, ahead of workspace and plugin keys.
+    final KeyEventResult tabResult = _handleTabShortcut(event);
+    if (tabResult != KeyEventResult.ignored) return tabResult;
+    final KeyEventResult result = _dispatchLauncherKey(node, event);
+    if (result != KeyEventResult.ignored) return result;
+    return _handleSessionFallbackShortcut(event);
+  }
+
+  KeyEventResult _dispatchLauncherKey(FocusNode node, KeyEvent event) {
     // Works in every launcher mode, including the embedded workspaces below.
     if (event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.keyT &&
@@ -629,7 +638,10 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
   void _startWindowRefreshLoop() {
     _windowRefreshTimer?.cancel();
     _windowRefreshTimer = Timer.periodic(const Duration(milliseconds: 900), (Timer timer) async {
-      if (!mounted || !QuickMenuFunctions.isQuickMenuVisible || Globals.quickMenuPage != QuickMenuPage.launcher) return;
+      if (!mounted ||
+          !_isActiveTab ||
+          !QuickMenuFunctions.isQuickMenuVisible ||
+          Globals.quickMenuPage != QuickMenuPage.launcher) return;
 
       final WindowWatcherService watcher = WindowWatcherService.instance;
       final bool updated = await watcher.refresh();
@@ -696,17 +708,20 @@ mixin _KeyboardNavigationMixin on _LauncherStateMembersMixin {
   }
 
   void _consumePendingQuickMenuSearchInput() {
-    if (!_canConsumePendingInput) return;
+    // Every tab listens; the one on screen takes the input.
+    if (!_canConsumePendingInput || !_isActiveTab) return;
 
     final String pendingLauncherQuickAction = Globals.takeLauncherQuickAction();
+    final String pending = Globals.takeQuickMenuSearchInput();
+    final bool replaceExisting = Globals.takeQuickMenuSearchInputReplacement();
+    if (_openHandoffTab(pending, pendingLauncherQuickAction)) return;
+
     final bool hasPendingAction = pendingLauncherQuickAction.isNotEmpty;
     if (hasPendingAction) {
       _pendingLauncherQuickAction = pendingLauncherQuickAction;
       _pendingLauncherQuickActionAttempt = 0;
     }
 
-    final String pending = Globals.takeQuickMenuSearchInput();
-    final bool replaceExisting = Globals.takeQuickMenuSearchInputReplacement();
     if (pending.isEmpty) {
       // A quick action may have been queued without (or after losing) its
       // accompanying search text. Re-run the current search anyway so the

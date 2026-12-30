@@ -37,8 +37,9 @@ import '../services/mouse_gestures_service.dart';
 import '../services/wallpaper_service.dart';
 import 'emoji_page.dart';
 // import '../widgets/itzy/quickmenu/button_quickactions.dart';
-import 'launcher.dart';
 import 'launcher/launcher_warmup.dart';
+import 'launcher/session/launcher_session.dart';
+import 'launcher/session/launcher_tabs_host.dart';
 import 'quickclick.dart';
 import 'quickmenu_designs/designs.dart';
 import '../platform/windows/windows_quicksnap_overlay.dart';
@@ -120,6 +121,10 @@ class QuickMenuState extends State<QuickMenu> with WindowListener, QuickMenuTrig
   Timer? _clickThroughTimer;
   bool _isClickThroughActive = false;
   final GlobalKey _contentKey = GlobalKey();
+
+  /// Lets a saved launcher session move between the launcher slot and a
+  /// hidden parking spot without losing its state.
+  final GlobalKey _launcherHostKey = GlobalKey(debugLabel: 'Launcher host');
 
   double previousVolume = 0.0;
 
@@ -797,15 +802,15 @@ class QuickMenuState extends State<QuickMenu> with WindowListener, QuickMenuTrig
     }
     switch (Globals.quickMenuPage) {
       case QuickMenuPage.quickSnap:
-        return const ViewsScreen();
+        return _withParkedLauncher(const ViewsScreen(), fit: StackFit.passthrough);
       case QuickMenuPage.quickClick:
-        return const QuickClickOverlay();
+        return _withParkedLauncher(const QuickClickOverlay(), fit: StackFit.passthrough);
       case QuickMenuPage.fancyShotLive:
-        return const FancyShotCaptureWidget(freezeMode: false);
+        return _withParkedLauncher(const FancyShotCaptureWidget(freezeMode: false), fit: StackFit.passthrough);
       case QuickMenuPage.fancyShotFreeze:
-        return const FancyShotCaptureWidget(freezeMode: true);
+        return _withParkedLauncher(const FancyShotCaptureWidget(freezeMode: true), fit: StackFit.passthrough);
       case QuickMenuPage.emojiPicker:
-        return const EmojiPage();
+        return _withParkedLauncher(const EmojiPage(), fit: StackFit.passthrough);
       default:
         break;
     }
@@ -941,8 +946,8 @@ class QuickMenuState extends State<QuickMenu> with WindowListener, QuickMenuTrig
                             lastCheck = 0;
                           },
                           child: Globals.quickMenuPage == QuickMenuPage.launcher
-                              ? const Launcher()
-                              : LoadQuickMenuDesign(key: Globals.quickMenuKey),
+                              ? _launcherHost(visible: true)
+                              : _withParkedLauncher(LoadQuickMenuDesign(key: Globals.quickMenuKey)),
                         ),
                       ),
                     ),
@@ -954,6 +959,18 @@ class QuickMenuState extends State<QuickMenu> with WindowListener, QuickMenuTrig
         ),
       ),
     );
+  }
+
+  Widget _launcherHost({required bool visible}) => LauncherTabsHost(key: _launcherHostKey, visible: visible);
+
+  /// With a saved session the launcher stays mounted, hidden, while [page] is
+  /// shown, so its tabs, plugins and workspaces resume when it reopens.
+  /// Otherwise the launcher is disposed as soon as another page replaces it.
+  Widget _withParkedLauncher(Widget page, {StackFit fit = StackFit.loose}) {
+    if (!LauncherSession.instance.keepsLauncherAlive) return page;
+    // A parked host is offstage: it takes no space, paints nothing and
+    // ignores pointers, so [page] lays out exactly as it would alone.
+    return Stack(fit: fit, children: <Widget>[page, _launcherHost(visible: false)]);
   }
 
   String? _searchCharacterFromKeyEvent(KeyEvent keyEvent) {
