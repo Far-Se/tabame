@@ -312,3 +312,62 @@ class _StripButtonState extends State<_StripButton> {
     );
   }
 }
+
+/// A small bookmark button at the right edge of the search field that turns
+/// on Save Session, so the feature can be found without knowing Ctrl+S. It
+/// is shown only while the session is not saved: once it is, the tab strip's
+/// Save button takes over.
+class LauncherSaveSessionButton extends StatefulWidget {
+  const LauncherSaveSessionButton({
+    super.key,
+    required this.accent,
+    required this.onSurface,
+    required this.onTap,
+  });
+
+  final Color accent;
+  final Color onSurface;
+  final VoidCallback onTap;
+
+  static const double size = 22;
+
+  @override
+  State<LauncherSaveSessionButton> createState() => _LauncherSaveSessionButtonState();
+}
+
+class _LauncherSaveSessionButtonState extends State<LauncherSaveSessionButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color tint = _hovered ? widget.accent : widget.onSurface;
+    return Tooltip(
+      message: 'Save session (Ctrl+S): keep tabs, plugins and pages when the launcher closes',
+      waitDuration: const Duration(milliseconds: 400),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Container(
+            width: LauncherSaveSessionButton.size,
+            height: LauncherSaveSessionButton.size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tint.withAlpha(_hovered ? 24 : 0),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: tint.withAlpha(_hovered ? 60 : 0)),
+            ).withLauncherCorners(),
+            child: Icon(
+              Icons.bookmark_border_rounded,
+              size: 14,
+              color: _hovered ? widget.accent : widget.onSurface.withAlpha(120),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

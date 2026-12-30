@@ -7,6 +7,7 @@ import '../../../services/claude_usage_service.dart';
 import '../../../services/codex_usage_service.dart';
 import '../../widgets/modal_button.dart';
 import '../../widgets/panel_header.dart';
+import '../../widgets/segmented_progress_bar.dart';
 import '../../widgets/windows_scroll.dart';
 
 class AiUsageButton extends StatelessWidget {
@@ -496,6 +497,7 @@ class _UsageCard extends StatelessWidget {
     final Color barColor = _barColor(percent);
     final String valueLabel = value == null ? '--' : '${_formatPercent(percent)}%';
     final String modeLabel = direction == _UsageDirection.used ? 'used' : 'remaining';
+    final int? segments = usageWindowSegments(label);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
@@ -542,14 +544,18 @@ class _UsageCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: value == null ? null : percent / 100,
-              minHeight: 5,
-              backgroundColor: Design.text.withAlpha(16),
-              valueColor: AlwaysStoppedAnimation<Color>(barColor),
+          SegmentedProgressBar(
+            value: value == null ? null : percent / 100,
+            segments: segments,
+            height: 5,
+            color: barColor,
+            backgroundColor: Design.text.withAlpha(16),
+            marker: usageTimeMarker(
+              resetDateTime ?? DateTime.tryParse(resetAt ?? ''),
+              segments,
+              remaining: direction == _UsageDirection.remaining,
             ),
+            markerColor: Design.text,
           ),
           if (_resetLabel(resetAt, resetDateTime) case final String resetLabel) ...<Widget>[
             const SizedBox(height: 4),

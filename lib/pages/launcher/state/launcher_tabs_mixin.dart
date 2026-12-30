@@ -50,6 +50,13 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
     FocusManager.instance.addEarlyKeyEventHandler(_onTabEarlyKeyEvent);
     // A new tab starts without a plugin, whatever the previous tab showed.
     if (widget.isForeground) Globals.isLauncherPluginActive = false;
+    // The window may still be wide for the tab before it, such as a closed
+    // plugin tab that showed a preview pane.
+    if (widget.isForeground && tab.builtWhileShown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_syncPluginWindowWidth());
+      });
+    }
     final String quickAction = tab.takePendingQuickAction();
     if (quickAction.isNotEmpty) {
       _pendingLauncherQuickAction = quickAction;
@@ -157,7 +164,7 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
   void _focusSearchOnShow() {
     final int request = ++_showFocusRequest;
     void focus() {
-      if (request != _showFocusRequest || !_canFocusSearchOnShow) return;
+      if (request != _showFocusRequest || !_canForceSearchFocus) return;
       if (!_searchFocusNode.hasPrimaryFocus) _focusSearch();
     }
 
@@ -168,10 +175,11 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
     }
   }
 
-  /// Like [_canFocusLauncher], without the rules that leave focus with a
-  /// plugin view: those protect what the user is doing in it, and nothing is
-  /// in progress while the tab is first shown. An open dialog keeps focus.
-  bool get _canFocusSearchOnShow =>
+  /// Whether the search field may take focus from anything in this launcher:
+  /// when the tab is shown, and on Ctrl+F. Like [_canFocusLauncher], without
+  /// the rules that leave focus with a plugin view; those keep automatic
+  /// refocusing from interrupting the user. An open dialog keeps focus.
+  bool get _canForceSearchFocus =>
       mounted &&
       widget.isForeground &&
       _isActiveTab &&
@@ -200,7 +208,8 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
     _pluginWindowWidened = wide;
     final double target = wide ? _pluginPreviewWidth : Boxes.launcherSizeWidth;
     final Size size = await WindowManager.instance.getSize();
-    if (!mounted || _isParked || (size.width - target).abs() < 1) return;
+    // A plugin frame that arrived meanwhile has set the width it needs.
+    if (!mounted || _isParked || _pluginWindowWidened != wide || (size.width - target).abs() < 1) return;
     await _setPluginWindowWidth(target, finalize: true);
   }
 
@@ -326,5 +335,12 @@ mixin _LauncherTabsMixin on _LauncherStateMembersMixin {
       onNewTab: _openLauncherTab,
       onToggleSession: _toggleSavedSession,
     );
+  }
+
+  /// The search field's bookmark button, shown until the session is saved;
+  /// after that the tab strip's Save button is the way to turn it off.
+  Widget? _buildSaveSessionButton(Color accent, Color onSurface) {
+    if (widget.tab == null || !_session.canSave || _session.saveSession) return null;
+    return LauncherSaveSessionButton(accent: accent, onSurface: onSurface, onTap: _toggleSavedSession);
   }
 }

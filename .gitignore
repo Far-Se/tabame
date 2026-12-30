@@ -126,3 +126,4 @@ plugins/pins/pins.json*
 plugins/pins/settings.json
 plugins/pins/cache/
 docs/debugging-ui-freeze.md
+tools/raycast-compat/node_modules/

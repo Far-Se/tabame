@@ -11,6 +11,7 @@ import '../../../services/codex_usage_service.dart';
 import '../../../services/provider_usage_service.dart';
 import '../../widgets/custom_tooltip.dart';
 import '../../widgets/quick_actions_item.dart';
+import '../../widgets/segmented_progress_bar.dart';
 
 class ClaudeUsageButton extends StatelessWidget {
   const ClaudeUsageButton({super.key});
@@ -231,6 +232,7 @@ class _UsageDetails extends StatelessWidget {
   }
 
   Widget _limit(_Window window) {
+    final int? segments = usageWindowSegments(window.label);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -241,11 +243,14 @@ class _UsageDetails extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 3),
-        LinearProgressIndicator(
+        SegmentedProgressBar(
           value: (window.remaining ?? 0).clamp(0, 100) / 100,
-          minHeight: 3,
+          segments: segments,
+          height: 3,
           color: Design.accent,
           backgroundColor: Design.text.withAlpha(20),
+          marker: usageTimeMarker(window.reset, segments, remaining: true),
+          markerColor: Design.text,
         ),
         if (window.reset != null || window.fallback != null) ...<Widget>[
           const SizedBox(height: 3),

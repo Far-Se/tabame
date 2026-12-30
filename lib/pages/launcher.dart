@@ -626,6 +626,7 @@ class LauncherState extends State<Launcher>
     Globals.quickMenuSearchInputVersion.addListener(_consumePendingQuickMenuSearchInput);
     FocusManager.instance.addListener(_onFocusManagerChanged);
     FocusManager.instance.addEarlyKeyEventHandler(_onLauncherSuspendKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_onFocusSearchKey);
     _searchFocusNode.onKeyEvent = _onKeyEvent;
     _resultsFocusNode.onKeyEvent = _onKeyEvent;
 
@@ -721,6 +722,21 @@ class LauncherState extends State<Launcher>
     return KeyEventResult.handled;
   }
 
+  /// Ctrl+F puts the caret in the search field from anywhere in the
+  /// launcher: a plugin form or detail view, a workspace field, the results.
+  /// It runs before any control sees the key, so none can keep it. An open
+  /// dialog keeps its own Ctrl+F, such as the quicklink manager's search.
+  KeyEventResult _onFocusSearchKey(KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.keyF || event is KeyUpEvent) return KeyEventResult.ignored;
+    final HardwareKeyboard keyboard = HardwareKeyboard.instance;
+    if (!keyboard.isControlPressed || keyboard.isShiftPressed || keyboard.isAltPressed || keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    if (!_canForceSearchFocus) return KeyEventResult.ignored;
+    if (event is KeyDownEvent) _focusSearch();
+    return KeyEventResult.handled;
+  }
+
   @override
   void dispose() {
     if (_previewOnly) {
@@ -767,6 +783,9 @@ class LauncherState extends State<Launcher>
       Globals.isLauncherPluginActive = false;
       _restorePluginWindowWidth(animate: false);
       unawaited(WindowManager.instance.setOpacity(1));
+    } else if (widget.isForeground && _pluginWindowOpacity != 1) {
+      // A tab closed mid-fade; the tab shown next sets the width.
+      unawaited(WindowManager.instance.setOpacity(1));
     }
     _pluginWindowTransitionController.dispose();
     _resultKeys.clear();
@@ -776,6 +795,7 @@ class LauncherState extends State<Launcher>
     Globals.quickMenuSearchInputVersion.removeListener(_consumePendingQuickMenuSearchInput);
     FocusManager.instance.removeListener(_onFocusManagerChanged);
     FocusManager.instance.removeEarlyKeyEventHandler(_onLauncherSuspendKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_onFocusSearchKey);
     _isRepeatingKey.dispose();
 
     if (ownsLauncherTeardown && !FileIndexer.instance.isIndexing) {
@@ -1767,7 +1787,7 @@ class LauncherState extends State<Launcher>
   Widget? _buildTrailingBadge(Color accent, Color onSurface) {
     if (_infoText != null) return _buildInfoBadge(accent, onSurface);
     if (_copiedFiles.isNotEmpty) return _buildCopiedFilesBubble(accent, onSurface);
-    return null;
+    return _buildSaveSessionButton(accent, onSurface);
   }
 
   Widget _buildCopiedFilesBubble(Color accent, Color onSurface) {

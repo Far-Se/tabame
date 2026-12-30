@@ -312,6 +312,48 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         subtitle: 'Hides the Launcher while keeping its state',
         icon: Icons.keyboard_rounded,
       ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-f',
+        title: 'Ctrl + F',
+        subtitle: 'Moves focus to the search field from anywhere in the Launcher',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-t',
+        title: 'Ctrl + T',
+        subtitle: 'Opens a new tab, up to 9',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-digit',
+        title: 'Ctrl + 1–9',
+        subtitle: 'Switches to that tab when two or more tabs are open',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-tab',
+        title: 'Ctrl + Tab',
+        subtitle: 'Switches to the next tab',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-shift-tab',
+        title: 'Ctrl + Shift + Tab',
+        subtitle: 'Switches to the previous tab',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-w',
+        title: 'Ctrl + W',
+        subtitle: 'Closes the current tab. Middle-click a tab to close it too',
+        icon: Icons.keyboard_rounded,
+      ),
+      LauncherInfoResult(
+        id: 'hotkey-ctrl-s',
+        title: 'Ctrl + S',
+        subtitle: 'Toggles session saving: closing the Launcher keeps every tab as you left it',
+        icon: Icons.keyboard_rounded,
+      ),
     ];
     final String filter = context.normalizedQuery.trim().toLowerCase();
     final List<LauncherSearchResultItem> matches = hotkeys

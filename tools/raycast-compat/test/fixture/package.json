@@ -1,0 +1,20 @@
+{
+  "name": "fixture",
+  "title": "Fixture",
+  "description": "Exercises the Raycast API surface the Tabame host implements.",
+  "icon": "icon.png",
+  "author": "tabame",
+  "platforms": ["Windows", "macOS"],
+  "categories": ["Developer Tools"],
+  "license": "MIT",
+  "preferences": [
+    { "name": "greeting", "type": "textfield", "title": "Greeting", "description": "Shown in the section title", "required": true },
+    { "name": "loud", "type": "checkbox", "title": "Loud", "label": "Shout", "required": false, "default": false }
+  ],
+  "commands": [
+    { "name": "search", "title": "Search Produce", "description": "List with dropdown, filtering, push", "mode": "view" },
+    { "name": "note", "title": "New Note", "description": "Form with submit", "mode": "view" },
+    { "name": "hello", "title": "Say Hello", "description": "No-view command with HUD", "mode": "no-view" }
+  ],
+  "dependencies": { "@raycast/api": "^1.100.0" }
+}

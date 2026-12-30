@@ -53,6 +53,13 @@ class LauncherTab {
   /// every tab's search or plugin at once.
   bool built = false;
 
+  /// Whether the tab's launcher was first built while the launcher was
+  /// already on screen: a new tab, the tab replacing the last one closed, or
+  /// a restored tab shown for the first time. Such a tab takes over a window
+  /// sized for the tab before it, so it applies its own width. A tab built
+  /// with the host gets its window sized by the QuickMenu as it opens.
+  bool builtWhileShown = false;
+
   String _pendingQuickAction;
   bool _closing = false;
 
@@ -137,8 +144,17 @@ class LauncherSession extends ChangeNotifier {
     // as they are shown.
     for (final LauncherTab tab in _tabs) {
       tab.built = false;
+      tab.builtWhileShown = false;
     }
     _tabs[_activeIndex].built = true;
+  }
+
+  /// Builds [tab] for a launcher that is already on screen; see
+  /// [LauncherTab.builtWhileShown].
+  void _buildWhileShown(LauncherTab tab) {
+    if (tab.built) return;
+    tab.built = true;
+    tab.builtWhileShown = true;
   }
 
   void detachHost() {
@@ -158,7 +174,8 @@ class LauncherSession extends ChangeNotifier {
   /// Opens a tab after the last one and shows it. Returns null at [maxTabs].
   LauncherTab? openTab({String query = '', String pendingQuickAction = ''}) {
     if (!canOpenTab) return null;
-    final LauncherTab tab = _createTab(query, pendingQuickAction: pendingQuickAction)..built = true;
+    final LauncherTab tab = _createTab(query, pendingQuickAction: pendingQuickAction);
+    _buildWhileShown(tab);
     _tabs.add(tab);
     _activeIndex = _tabs.length - 1;
     _handoffPending = false;
@@ -181,7 +198,7 @@ class LauncherSession extends ChangeNotifier {
     } else if (index == _activeIndex) {
       _activeIndex = index.clamp(0, _tabs.length - 1);
     }
-    _tabs[_activeIndex].built = true;
+    _buildWhileShown(_tabs[_activeIndex]);
     _handoffPending = false;
     _changed();
   }
@@ -189,7 +206,7 @@ class LauncherSession extends ChangeNotifier {
   void activate(int index) {
     if (index < 0 || index >= _tabs.length || index == _activeIndex) return;
     _activeIndex = index;
-    _tabs[index].built = true;
+    _buildWhileShown(_tabs[index]);
     _handoffPending = false;
     _changed();
   }

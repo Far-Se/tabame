@@ -100,6 +100,31 @@ void main() {
       expect(session.activeTab!.built, isTrue);
     });
 
+    test('tabs built while the launcher is shown are marked to set the window width', () {
+      session.toggleSaveSession();
+      session.attachHost(initialQuery: '!wide');
+      final LauncherTab first = session.activeTab!;
+      // The QuickMenu sizes the window for the tab that opens with it.
+      expect(first.builtWhileShown, isFalse);
+
+      final LauncherTab second = session.openTab(query: 'b')!;
+      expect(second.builtWhileShown, isTrue);
+
+      // Coming back to a tab that was already built changes nothing.
+      session.activateTab(first);
+      expect(first.builtWhileShown, isFalse);
+
+      // The tab replacing the last one closed starts in a window sized for it.
+      session.closeTab(second);
+      session.closeTab(first);
+      expect(session.activeTab!.builtWhileShown, isTrue);
+
+      // A new host builds its first tab with the window.
+      session.detachHost();
+      session.attachHost();
+      expect(session.activeTab!.builtWhileShown, isFalse);
+    });
+
     test('Ctrl+Tab cycling wraps both ways', () {
       session.attachHost(initialQuery: 'a');
       session.openTab(query: 'b');
@@ -165,9 +190,11 @@ void main() {
       expect(queries(), <String>['a', 'cli npm', 'b']);
       expect(session.activeIndex, 1);
       expect(session.tabs.map((LauncherTab tab) => tab.built), <bool>[false, true, false]);
+      expect(session.tabs[1].builtWhileShown, isFalse);
 
       session.activate(2);
       expect(session.tabs[2].built, isTrue);
+      expect(session.tabs[2].builtWhileShown, isTrue);
     });
 
     test('tabs stay in memory if the host goes away while saving', () {
