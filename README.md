@@ -1,662 +1,364 @@
-<!--<div align="center">
-     <img src="resources/logo_light.png" width="80px">
-    <h1>Tabame</h1>
-    <p><em>A taskbar replacement that turned into the Windows toolbox I always wanted.</em></p>
-</div>-->
-
-![promote](https://raw.githubusercontent.com/far-se/tabame/main/resources/poster.svg)
+![Tabame](https://raw.githubusercontent.com/far-se/tabame/main/resources/poster.svg)
 
 <p align="center">
 
-[![Download Official Version](https://img.shields.io/github/downloads/Far-Se/tabame/total?style=flat-square&label=Official+Release&color=DA2531)](https://github.com/Far-Se/tabame/releases/tag/v1.3)
+[![Downloads](https://img.shields.io/github/downloads/Far-Se/tabame/total?style=flat-square&label=Downloads&color=DA2531)](https://github.com/Far-Se/tabame/releases/latest)
 [![Nightly Build](https://img.shields.io/badge/Nightly-Build-0637FB?style=flat-square)](https://github.com/Far-Se/tabame/releases/tag/nightly)
 ![Made with Flutter](https://img.shields.io/badge/made%20with-Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
-![GitHub License](https://img.shields.io/github/license/Far-Se/tabame)
-![GitHub Contributors](https://img.shields.io/github/contributors/Far-Se/tabame)
-
-![Completely Free](https://img.shields.io/badge/Price-Completely%20Free-purple?style=flat-square)
-![Windows Only](https://img.shields.io/badge/platform-Windows%20only-0078D4?style=flat-square&logo=windows11&logoColor=white)
-![RAM Usage](https://img.shields.io/badge/RAM-~30%20MB-FD5B16?style=flat-square)
-![Storage](https://img.shields.io/badge/storage-~60%20MB-650ECE?style=flat-square)
+![Windows](https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square&logo=windows11&logoColor=white)
+![Free](https://img.shields.io/badge/price-free-purple?style=flat-square)
+![License](https://img.shields.io/github/license/Far-Se/tabame?style=flat-square)
 
 </p>
-<a href="https://apps.microsoft.com/detail/9pd3c6hzf5lj?referrer=githubReadme" target="_self" >
-	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
-</a>
-<!--# PSA: You can grab the [nightly build](https://github.com/Far-Se/tabame/releases/tag/nightly)-->
 
-## 🤔 What is this?
+<p align="center">
+<a href="https://apps.microsoft.com/detail/9pd3c6hzf5lj?referrer=githubReadme"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/></a>
+</p>
 
-Tabame (Ta-ba-me -> **TA**sk**BA**r**ME**nu) started as a Windows taskbar replacement. I don't like the flashing icons, the badges, the notifications and all the stuff Microsoft keeps pushing into my face. So I made a little popup menu (the **QuickMenu**) that shows my open windows, my audio, my pinned apps - and nothing else unless I ask for it.
+**Tabame** (**TA**sk**BA**r **ME**nu) is a free, open-source Windows toolbox. It started as a taskbar replacement: a popup, opened with a hotkey, that lists your windows, audio and pinned apps and nothing else. Over time it grew into a launcher with a plugin system, a music player, screenshot, recording and drawing tools, window management, a password vault, an authenticator, an activity tracker, file tools and many small utilities.
 
-Then I kept getting ideas. "It'd be nice if I could also..." - and that's how it grew into the thing you see now: a launcher, launcher plugins, a media player, screenshot and drawing tools, a password vault, an authenticator, reminders, activity tracking, file utilities, and a pile of small things I use every day that now total more than 300,000+ lines of code.
+It's written in Flutter by one person. At idle it uses about 20 MB of RAM and no CPU.
 
-![Snapshot 14 Aug](https://raw.githubusercontent.com/far-se/tabame/main/resources/cloc.png)
-
-It's all made by one person (me), for the way I actually use my computer. It's free, it's open source, and it tries to stay out of your way until you press a hotkey.
-
-### The best way to use it
-
-### ● QuickMenu
-
-QuickMenu works best with mouse interaction, so try to use a Mouse Button:
-
-- **A mouse side button** - most mice have them, and it's the nicest way to summon the menu.
-- **Any extra mouse button** - open your mouse software, bind the button to something like `CTRL+ALT+SHIFT+F9`, then set that same combo inside Tabame.
-- **No spare buttons?** Use something easy for your fingers like `WIN+SHIFT+Z` (or `A`).
-
-### ● Launcher
-
-Launcher works best with keyboard, so use a hotkey that is easy to reach:
-
-- `WIN+SHIFT+A` or `WIN+SPACE` or even `Double Alt` or `Right Alt`
-
-If you want to browse opened windows but do no want to open QuickMenu, setup a hotkey like `Win+Shift+D` that will have as trigger "Start Launcher with Prefix" and put the windows prefix `.`
-
-### ● QuickClick
-
-A easy to reach keyboard shortcut, like `Right Alt` or `ALT+,`
-
-### ● FancyShot
-
-You will need to use the mouse, so either setup the QuickMenu hotkey with a "move left/right" or hold duration to trigger Fancyshot.
-
-# 📥 How to install
-
-## Microsoft Store
-
-Easiest fastest and safest way with auto updates: Download it from [Microsoft Store](https://apps.microsoft.com/detail/9pd3c6hzf5lj):
-
-<a href="https://apps.microsoft.com/detail/9pd3c6hzf5lj?referrer=githubReadme" target="_self" >
-	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
-</a>
-
-## Manual Way:
-
-Download the ZIP Archive from [Releases](https://github.com/Far-Se/tabame/releases/) then extract it wherever you want then open `tabame.exe`
-
-I didn't make a `.msi` installer because it's another app that needs to pass that annoying Windows popup.
-
-<!--- `*-setup.exe` is the recommended installer. It installs just for your account without an administrator prompt.-->
-
-<!--- `*.zip` is portable. Extract it anywhere and run `tabame.exe`.-->
-
-Settings, plugins, and other user data are stored in Tabame's application support folder. Open Settings → Integration & Maintenance and use the data-folder link to find it. Existing data from `%LOCALAPPDATA%\Tabame` is copied there automatically the next time Tabame starts.
-
-### 📤 How to uninstall:
-
-Either **Settings → Apps → Installed apps → Tabame → Uninstall**. Or Open Tabame -> Settings -> Config -> Scroll down and press Uninstall.
-
-## 🐛 Found a bug?
-
-Please [open an issue](https://github.com/Far-Se/tabame/issues) - it really helps. It works on my machine, but every PC is a little different.
-
-**Please attach a redacted copy of `errors.log`.** Remove tokens, credentials,
-private clipboard/screen content, and sensitive paths before sharing it. Open
-Settings → Integration & Maintenance and use the data-folder link to find `errors.log`.
-
-## 🛠️ Build it yourself
-
-It's open source, so you can compile your own copy and now with AI, you can customize it however you want.
-
-1. Install Flutter for Windows.
-2. Open the Visual Studio Installer → Individual Components → install **ATL Dependencies**.
-3. Open a terminal in the Tabame source code folder and run `flutter run`.
-4. To rebuild an existing Windows build tree, run `flutter build windows`.
-5. The script reuses Visual Studio's bundled CMake for direct builds, which avoids version mismatches with a newer `cmake.exe` on your PATH.
-6. The exe lands in `build\windows\runner\Release`.
-7. You can open it in VS Code and debug from there.
-
-## ⚡ Written in Flutter
-
-That means it's light. It barely touches your CPU when idle and stays low even when you're using it, and RAM usage is small for what it does. It starts fast and doesn't get in the way.
-
-In full idle it sits at around 20 MB or RAM and 0% CPU and in heavy usage around 70 MB with 3% cpu if it's Visible.
+| | |
+| --- | --- |
+| **QuickMenu** | A popup with your taskbar, audio, media, tray and pinned apps. 55 designs. |
+| **Launcher** | One search box for apps, files, windows, browser tabs, bookmarks, commands and plugins. 54 designs. |
+| **QuickActions** | 90+ tools you can put on the QuickMenu, bind to a hotkey or run from the Launcher. |
+| **Plugins** | 89 plugins in the official gallery. Write your own in Python, Node.js or Bun. |
+| **Codebase** | About 285,000 lines of Dart in 700+ files, plus a native C++ Win32 plugin. |
 
 ---
 
-# What's inside
+## Contents
 
-Tabame is basically one fast popup with a lot packed into it. Here's the tour.
-
-### ⚠️ A well known bug:
-
-If the app draws incorrectly, usually when your PC is under stress (cpu 100%) right-click where the Tabame logo should be and the app will redraw completely
-
-- [🎛️ QuickMenu](#%EF%B8%8F-quickmenu) - the main popup
-- [🚀 Launcher](#-launcher) - type to find anything
-- [🧩 Plugins](#-plugins) - extend the Launcher with your own integrations
-- [⚡ QuickActions](#-quickactions) - one menu for everything Tabame can do
-- [🪟 QuickSnap](#-quicksnap) - snap windows into custom zones
-- [🖱️ QuickClick](#%EF%B8%8F-quickclick) - move the mouse with your keyboard
-- [🎶 Audio & Music](#-audio--music)
-- [🖥️ Screen Tools](#%EF%B8%8F-screen-tools) - draw, capture, edit, record, spotlight, color pick
-- [⌨️ Hotkeys](#%EF%B8%8F-hotkeys)
-- [📚 Books & Notes](#-books--notes) - bookmarks, apps, CLI, Notion, memos
-- [🔐 Vault & Authenticator](#-vault--authenticator)
-- [📋 Clipboard History](#-clipboard-history)
-- [📅 Tasks](#-tasks) - reminders & page watchers
-- [📝 Trktivity](#-trktivity) - local activity tracking
-- [✨ Wizardly](#-wizardly) - file & folder tools
-- [🎨 Theme](#-theme)
-- [🙃 Outro](#-outro)
+- [Install](#-install)
+- [Getting started](#-getting-started)
+- [QuickMenu](#%EF%B8%8F-quickmenu)
+- [Launcher](#-launcher)
+- [Plugins](#-plugins)
+- [QuickActions](#-quickactions)
+- [Window management](#-window-management)
+- [Hotkeys](#%EF%B8%8F-hotkeys)
+- [QuickClick](#%EF%B8%8F-quickclick)
+- [Audio & music](#-audio--music)
+- [Screen tools](#%EF%B8%8F-screen-tools)
+- [Productivity](#-productivity)
+- [Security](#-security)
+- [Trktivity](#-trktivity)
+- [Wizardly](#-wizardly)
+- [Designs & themes](#-designs--themes)
+- [Bugs, building & support](#-bugs-building--support)
 
 ---
 
-# 🎛️ QuickMenu
+## 📥 Install
+
+**Microsoft Store (recommended).** Updates install automatically. [Get it here](https://apps.microsoft.com/detail/9pd3c6hzf5lj).
+
+**ZIP.** Download the archive from [Releases](https://github.com/Far-Se/tabame/releases/latest), extract it anywhere and run `tabame.exe`. ZIP builds check for updates and roll back if an update fails.
+
+Settings, plugins and logs are kept in Tabame's data folder. Find it from **Settings → Integration & Maintenance**.
+
+**Uninstall** from **Windows Settings → Apps**, or from **Tabame → Settings → Config → Uninstall**.
+
+## 🧭 Getting started
+
+On first run a setup screen asks for your main settings and lets you preview the designs. Then pick hotkeys that suit each tool:
+
+| Tool | Suggested trigger |
+| --- | --- |
+| **QuickMenu** (mostly mouse) | A mouse side button, or an extra mouse button bound to something like `Ctrl+Alt+Shift+F9`. Without spare buttons, `Win+Shift+Z`. |
+| **Launcher** (keyboard) | `Win+Space`, `Win+Shift+A`, a double `Alt` tap or `Right Alt`. |
+| **QuickClick** | `Right Alt` or `Alt+,`. |
+| **FancyShot** | The QuickMenu key plus a mouse movement or a long hold. |
+
+Tip: to switch windows without opening QuickMenu, bind a hotkey to **Start Launcher with Prefix** with the prefix `.`.
+
+---
+
+## 🎛️ QuickMenu
 
 <table>
 <tr>
-<td width="33%" align="center">
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/quickmenu1.webp" width="100%"><br/>
-<sub><b>Multiple designs</b> &middot; 28 Different Designs that are fully customizable.</sub>
-</td>
-<td width="33%" align="center">
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/quickmenu2.webp" width="100%"><br/>
-<sub><b>Different Layout</b> &middot; You can rearrange the layout to your liking.</sub>
-</td>
-<td width="33%" align="center">
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/quickmenu3.webp" width="100%"><br/>
-<sub><b>Quick Access</b> &middot; Access most important actions directly from the quick menu.</sub>
-</td>
+<td width="33%" align="center"><img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/quickmenu1.webp" width="100%"><br/><sub><b>55 designs</b>, each one customizable</sub></td>
+<td width="33%" align="center"><img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/quickmenu2.webp" width="100%"><br/><sub><b>Configurable layout</b> for each bar</sub></td>
+<td width="33%" align="center"><img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/quickmenu3.webp" width="100%"><br/><sub><b>QuickActions</b> on the top bar</sub></td>
 </tr>
 </table>
 
-This is the popup that appears when you press your hotkey. It has three parts.
+The popup that opens with your hotkey. Start typing in it to switch to the Launcher.
 
-## Top bar
+**Top bar.** Audio, media and the QuickAction buttons you choose. Also QuickLaunch groups (a button that opens a group of apps or Launcher results), the Desktop button and Settings.
 
-Audio control, volume control, quick action buttons, pinned apps, a Desktop button and the settings button.
+| | Left click | Right click | Middle click | Scroll |
+| --- | --- | --- | --- | --- |
+| **Audio** | Devices & per-app volume | Switch output device | Mute | Volume |
+| **Media** | Play / pause | Next | Previous | Volume |
 
-**Audio control**
+**Taskbar.** Your open windows, each with its icon, a sound indicator, pinned state, monitor number, title, media controls and a close button.
+- Right click: move to another desktop, pin, set a size, hook windows together, or force-close.
+- Drag left or right: send it to another virtual desktop.
+- Middle click: open the QuickSnap zone picker.
+- Sort by monitor or by activity, or show only the current monitor. Rename window titles with regex.
 
-- Left click → open the Audio box to manage devices and per-app volume.
-- Right click → switch the default output device.
-- Middle click → mute / unmute.
-- Scroll → change volume.
+**Bottom bar.** Time, weather, your real tray icons (hide, pin, click, or open their exe), pinned apps and files, and system stats (CPU/RAM, LibreHardwareMonitor, or Claude/Codex usage cards).
 
-**Media control**
-
-- Left click → play / pause.
-- Right click → next track.
-- Middle click → previous track.
-- Scroll → change volume.
-
-The rest of the top bar is filled with **QuickAction buttons** - you decide which ones live there. See the [QuickActions](#-quickactions) section for the full list.
-
-## Taskbar
-
-Your open windows, listed out. Each row shows the icon, whether it's making sound, whether it's pinned, the monitor number, the title, a media control and a close button.
-
-- **Right click** a window to move it to another desktop, pin it, or force-close it.
-- **Drag** it left or right to send it to a different virtual desktop.
-- **Middle click** to open the [QuickSnap](#-quicksnap) zone picker for that window.
-
-You can show the menu at taskbar level or top-bar level, and order windows by monitor, by activity, or show only the current monitor. You can also **rewrite window titles with regex** if some app's titles annoy you:
-
-<!--![example](https://user-images.githubusercontent.com/20853986/185778878-14ef5a6f-0981-4e7d-aa68-a5afc5b7feb4.png)-->
-
-## Bottom bar
-
-The time and the weather, plus:
-
-- **Tray icons** - a list of your real tray icons. You can hide or pin them, click them, or open their executable directly (some apps ignore simulated clicks, so there's a second option for that).
-- **Pinned Apps** - List of pinned Apps and Files.
-- **System info** - your CPU and RAM usage at a glance, or LibreHardwareMonitor Stats or Taskbar Stats.
-
-If things get crowded you can move pinned apps and tray icons onto the same row. And you can swap the icon or add a splash image above the menu if you want to brand it as your own.
+> If the menu draws incorrectly under heavy CPU load, right-click where the Tabame logo should be to force a full redraw.
 
 ---
 
-# 🚀 Launcher
+## 🚀 Launcher
 
 <table>
 <tr>
-<td width="33%" align="center">
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/launcher1.webp" width="100%"><br/>
-<sub><b>Multiple designs</b> &middot; 22 Different Designs each with a unique look and feel.</sub>
-</td>
-<td width="33%" align="center">
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/launcher2.webp" width="100%"><br/>
-<sub><b>Plugin Access</b> &middot; Unlimited possibilities using plugins</sub>
-</td>
-<td width="33%" align="center">
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/launcher3.webp" width="100%"><br/>
-<sub><b>Quick Access</b> &middot; Use the Ctrl+K Menu to access quick actions.</sub>
-</td>
+<td width="33%" align="center"><img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/launcher1.webp" width="100%"><br/><sub><b>54 designs</b> with light and dark palettes</sub></td>
+<td width="33%" align="center"><img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/launcher2.webp" width="100%"><br/><sub><b>Plugins</b> rendered inside the Launcher</sub></td>
+<td width="33%" align="center"><img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/launcher3.webp" width="100%"><br/><sub><b>Ctrl+K</b> actions on any result</sub></td>
 </tr>
 </table>
 
-The Launcher is one text box that searches everything. Open it straight from the QuickMenu (just start typing) or bind it to its own hotkey.
+One search box. With no prefix it mixes apps, files and windows, with frequently used apps ranked first. A prefix narrows the search:
 
-By default it blends results from files, windows and apps. If you want to narrow it down, start your query with a prefix:
+| Prefix | Searches | | Prefix | Searches |
+| --- | --- | --- | --- | --- |
+| `.` | Open windows | | `/` | QuickActions |
+| `,` | Browser tabs | | `!` | Plugins |
+| `>` `?` or space | Indexed files | | `$` | Function commands |
+| `'` | Apps, bookmarks & CLI | | `*hk` | Your hotkeys |
+| `app ` | Apps | | `b ` | Bookmarks |
+| `d ` | Desktop files | | `r ` | Recent files |
+| `n ` | Notion | | `o ` | Obsidian |
+| `s ` | Steam games | | `t ` | Terminal profiles |
+| `ws ` | Workspaces | | `auth ` | Authenticator codes |
+| `ql ` | Quicklinks | | `timer ` | New timer |
+| `m ` `m1`–`m5 ` | Media control | | `sp ` / `bm ` | Spotify / browser media |
 
-| Prefix              | What it searches                                   |
-| ------------------- | -------------------------------------------------- |
-| _(nothing)_         | Mixed results: files, windows, apps                |
-| `/`                 | QuickActions                                       |
-| `.`                 | Active windows                                     |
-| `,`                 | Browser tabs                                       |
-| `>` `?` or a space  | Deep file search (your indexed folders)            |
-| `'`                 | Apps + bookmarks + CLI together                    |
-| `b `                | Bookmarks only                                     |
-| `ql `               | Quicklinks: websites, searches, files, and folders |
-| `cli `              | Your CLI snippet book                              |
-| `app `              | Apps only                                          |
-| `d `                | Desktop files                                      |
-| `n `                | Notion documents                                   |
-| `o `                | Obsidian notes                                     |
-| `r `                | Recent files                                       |
-| `s `                | Steam games                                        |
-| `t `                | Terminal profiles                                  |
-| `m ` or `m1 `–`m5 ` | Media control (generic or per-app slots)           |
-| `sp `               | Spotify commands                                   |
-| `$`                 | Function commands (see below)                      |
-| `timer `            | Make a timer right away                            |
+**Built-in workspaces.** Some prefixes open a full tool inside the Launcher in place of a result list:
 
-Save your everyday destinations with **[Quicklinks](docs/quicklinks.md)**. Search **Create Quicklink** to add one, use aliases such as `google flutter widgets` for parameterized searches, and open **Search Quicklinks** to manage your library.
+- `mp `: the music player (local and Subsonic).
+- `cli `: CLI Book. Run saved commands with a live console, then stop, rerun, or run them again in a folder.
+- `crypto ` / `stock `: watchlists with quotes and charts (CoinGecko, Yahoo Finance). Add a range like `1y`.
+- `wiz `: the Wizardly file tools, e.g. `wiz rename`.
+- `$theme`: edit Launcher designs, palettes, fonts and backdrops with a live preview.
 
-## Function commands (`$`)
+**Function commands.** Type `$` to see them all:
+`$c` calculator with chained steps and variables (`$c 75 | x * 20% | x - y`), `$t` timer (`$t 5 stretch`), `$tr` translate (`$tr hello from en to ro`), `$unit` unit conversion, `$cur` live currency rates, `$sys` power actions, `$design` switch design, `$reindex`, `$clear`.
 
-Quick one-off tools you can run inline without leaving the box. Type `$` on its own to list them; commands with a shortcut show it on their row.
+**Paths.** Paste or type a Windows path to open the file or list a folder's contents. Quoted paths, `file:` links, network paths and `%ENV%` variables work. Add `~name` to search every subfolder for that name, e.g. `E:\Projects ~issues`.
 
-- `$timer` (or `$t`) - start a quick countdown, e.g. `$t 5 stretch`.
-- `$translate` (or `$tr`) - translate text on the spot. Supports `$tr hello`, `$tr hello from en`, `$tr hello from en to ro`.
-- `$unit` - convert units (length, mass, temperature, volume, speed, data, area, energy, and more).
-- `$cur` - currency conversion using live rates ([fawazahmed0/currency-api](https://github.com/fawazahmed0/currency-api)).
-- `$c` - a calculator. You can chain equations with `|` and use variables like `x`, `y`, `z`. Example: `$c 75 | x * 20% | x - y`.
-- `$clear` - clear cache folders.
-- `$reindex` - reindex the launcher's file index.
-- `$design` - switch the Launcher design on the fly, e.g. `$design serene`.
-- `$sys` (or `$system`, `$power`) - system power actions like shutdown.
+**Tabs and sessions.**
+- `Ctrl+T` opens a new tab. `Ctrl+1`–`9` and `Ctrl+Tab` switch tabs, and `Ctrl+W` closes one.
+- `Ctrl+S` saves the session, so tabs and plugins stay open after the Launcher hides or Tabame restarts.
+- `Alt+V` hides the Launcher and keeps its state.
+- `Ctrl+Shift+T` switches the design.
+- `Ctrl+F` focuses the search box.
 
-## Indexed file search
-
-For the deep file search you pick which folders to index. You can set how deep each folder goes (recursion), and filter by file type using preset bundles (Docs, Images, Code) or your own extensions. It re-indexes automatically when things change, and cleans out stale entries so results stay accurate.
+**Also:** file and window previews, and an indexed file search with per-folder depth and file-type filters (Docs, Images, Code or your own extensions) that stays up to date. [Quicklinks](docs/quicklinks.md) save websites, folders and searches with parameters, e.g. `google flutter widgets`. Clipboard history and the authenticator work in the Launcher too.
 
 ---
 
-# 🧩 Plugins
+## 🧩 Plugins
 
-The Launcher isn't limited to what ships in the box - you can extend it with your own **plugins**. A plugin is just a standalone script (Python, Node.js or Bun) that Tabame runs as a small background process and talks to over stdin/stdout. No SDK, no build step, no compiling against Tabame - drop a folder in, reopen the Launcher, and it's live.
+A plugin is a script (Python, Node.js or Bun) in its own folder. Tabame runs it in the background and exchanges JSON lines with it over stdin and stdout. There's no SDK and no build step. Drop the folder into `plugins\<id>` and reopen the Launcher.
 
-## Using a plugin
+Plugins can show lists, grids, detail views, tables, trees, timelines, charts, forms, chats and kanban boards. They can use OAuth and store secrets. Dependencies install automatically on first run: a `pip` list for Python, `package.json` for Node.js and Bun. Installed plugins update when the Launcher opens.
 
-1. Get a plugin folder (write your own, or grab one someone else made) and drop it into `plugins\<plugin-id>` inside Tabame's application support folder. Open Settings → Integration & Maintenance and use the data-folder link to find it.
-2. Reopen the Launcher - it rescans the plugins folder every time it opens, so there's no need to restart Tabame.
-3. Type the plugin's **keyword** to activate it, then keep typing to query it live.
-4. Manage installed plugins (enable/disable, browse a gallery) from the **PluginManager** QuickAction / QuickMenu button.
+**Install and manage** plugins from the **PluginManager** QuickAction, which includes the gallery. The gallery has 89 plugins, including:
 
-## How to use Claude without API
+| Area | Plugins |
+| --- | --- |
+| **Dev** | GitHub, Linear, Docker, API Client, Can I Use, Crates.io, Tailwind CSS, JSON Query, Cron, Environment Variables, WinGet, fd File Search |
+| **Google & Microsoft** | Gmail, Google Calendar, Google Drive, Microsoft 365 Agenda, Mail |
+| **AI** | Ask Claude, AI Agent Glossary, Pins |
+| **Media** | Spotify, Trakt, Simkl, MDBList, TV Shows, yt-dlp, FFmpeg Video Converter, GIF Search, qBittorrent |
+| **Files & images** | PDF Tools, Image Resizer/Converter, Background Remover, Image Palette, Search by Image, Compare Folders, CSV Analyzer |
+| **Everyday** | Weather, Timezone, Currency, Crypto, Stocks, DeepL, Google Translate, Reminders, Pomodoro, To-Do, Kanban, Notes, RSS, Hacker News |
+| **System** | System Monitor, PC Specs, SysNet, BC Uninstaller, Bitwarden, Home Assistant, Discord |
 
-1. You need to install the Browser Connection Extension: [Chrome](https://chromewebstore.google.com/detail/tabame-connector/affgkglfpdpkdfolkogkaplllgmmkhdd) or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/tabame-connector-for-firefox/)
-2. Connect to the Extension through "Browser" Launcher Plugin (needs to be installed).
-3. Install plugin `Ask Claude`.
-4. Type the keyword for the plugin (default "ask").
-5. You can Create Custom predefined prompts from `Ask Claude` Settings.
+**Browser connection.** The Tabame Connector extension for [Chrome](https://chromewebstore.google.com/detail/tabame-connector/affgkglfpdpkdfolkogkaplllgmmkhdd) and [Firefox](https://addons.mozilla.org/en-US/firefox/addon/tabame-connector-for-firefox/) gives Tabame access to browser tabs, browser media and browser scripts. Through your browser session it also runs **Ask Claude** (keyword `ask`), so you can use Claude without an API key. **AI Agent Glossary** (keyword `aask`) uses your Claude or Codex subscription. Both support saved prompts.
 
-## How to use Codex/Claude subscription in Launcher
+**Writing plugins with AI.** The full protocol is documented in [`skills/TABAME_PLUGIN_SKILL.md`](skills/) so an AI coding assistant can follow it. Describe the keyword, the results and the actions you want, and it can build the plugin. `plugins/echo`, `plugins/linear` and `plugins/caniuse` are good examples. In this repo, Claude Code's `tbm-plugin` skill does it for you.
 
-1. Do the steps 1 and 2 from above instructions.
-2. Install the `AI Agent Glossary`.
-3. Type the keyword (default aask).
-4. You can create custom predefined prompts from the `AI Agent Glossary` Settings
-
-## Creating a plugin with AI
-
-You don't need to hand-write the protocol plumbing - an AI coding assistant (Claude Code, etc.) can build a plugin for you from a plain description of what you want, because the whole protocol is written down as a spec it can read and follow:
-
-### You can see all skills in the [skills folder](https://github.com/Far-Se/tabame/tree/main/skills)
-
-1. Point your assistant at `skills/TABAME_PLUGIN_SKILL.md` (or `skills/TABAME_PLUGIN_SKILL.min.md`) in this repo - it's the full, authoritative spec: every message type, render-frame field, view type and icon name, plus a matching `plugin.json` template.
-2. Look at `plugins/echo/`, `plugins/linear/` and `plugins/caniuse/` for working examples to copy the shape of (Python/Node, list/grid/detail views, calling an external API, reading secrets from `config.json`).
-3. Describe what you want in plain terms - the keyword to type, what each result should show, what Enter should do, what extra actions belong on Ctrl+K - and let the AI scaffold `plugin.json` + the entry script from the spec.
-4. Drop the resulting folder into `plugins\<id>` inside Tabame's application support folder and reopen the Launcher to try it.
-
-If you're working inside this repo with Claude Code, the `tbm-plugin` skill wraps this whole workflow for you - just ask it to build, scaffold or debug a plugin.
-
-The protocol itself is simple by design: Tabame sends your script JSON events (`init`, `query`, `select`, `action`, `close`) on stdin, one per line, and your script answers with **render frames** - JSON objects describing what the Launcher should show right now - on stdout. That's the entire contract, which is why an AI assistant (or you) can build one in a single sitting.
-
-## Plugins with dependencies
-
-Most plugins need nothing but the runtime. If yours needs a library, Tabame installs it automatically the first time you use the plugin (with an "Installing dependencies…" notice), so there's no manual setup:
-
-- **Python** - list the packages in a `"pip"` array in `plugin.json` (and/or drop a `requirements.txt` next to your script). Tabame installs them into a `.pluginlibs` folder inside the plugin and puts it on `PYTHONPATH`, so you just `import` them.
-- **Node.js / Bun** - ship a `package.json`; Tabame runs `npm install` (or `bun install`) in the plugin folder on first run. You can still install by hand, or bundle everything into one dependency-free file so there's nothing to install:
-
-  ```
-  esbuild main.js --bundle --platform=node --format=cjs --outfile=main.bundle.js
-  ```
-
-  then set `"entry": "main.bundle.js"` in `plugin.json`.
-
-Installs are cached and only re-run when your dependency list changes, so normal launches stay instant. Full details (including the `"env"` key for custom environment variables) are in `skills/TABAME_PLUGIN_SKILL.md`, §4.1.
-
-## Submit Your Plugin
-
-If you made a plugin and want to share it with the community, please make an Issue [here](https://github.com/Far-Se/tabame/issues/new?template=plugin_submission.md) and follow the template. I will manually review the code and add it to the official gallery.
+**Share a plugin** by [opening a submission issue](https://github.com/Far-Se/tabame/issues/new?template=plugin_submission.md). Submissions are reviewed by hand before they're added to the gallery.
 
 ---
 
-# ⚡ QuickActions
+## ⚡ QuickActions
 
-QuickActions are the building blocks of Tabame. You can put them on the QuickMenu top bar, bind them to a hotkey, or open them from the **QuickActions Menu** (a searchable list of everything Tabame can do). Here's the whole catalog, grouped.
+QuickActions are the building blocks of Tabame. Put them on the QuickMenu top bar, bind them to a hotkey, or search them with `/` in the Launcher.
 
-### Access & launch
-
-- **Launcher** - open the Launcher.
-- **QuickActionsMenu** - open the searchable list of all actions.
-- **Apps** - your bookmarked apps, grouped into buckets (Apps, Productivity, Editors…).
-- **Bookmarks** - files, commands and websites, grouped by category.
-- **CliBook** - saved CLI commands with custom parameters; copy them, run them, or run them inside a folder.
-- **DesktopFiles** - show your desktop files (handy if you keep the desktop hidden for a clean look).
-- **Notion** - browse and search your Notion workspace.
-- **Memos** - quick notes for later.
-- **Obsidian** - search and open notes from your Obsidian vault.
-- **Workspaces** - save and reload window layouts.
-- **WindowLayouts** - snapshot the position/size of a set of windows and restore that layout later in one click.
-- **PluginManager** - browse, install, enable/disable and configure Launcher [plugins](#-plugins).
-
-### Audio & media
-
-- **Audio** - manage output/input devices and per-app volume.
-- **MediaControl** - generic transport: left = play, right = next, middle = previous.
-- **MusicServer** - the local + Subsonic music player (more below).
-- **AppAudioControl 1–5** - five slots to control a specific app's playback (YouTube Music via a small Chrome extension, MusicBee, Namida, etc.). Left = play/pause, right = next, middle = previous, drag up/down to seek.
-- **MicMute** - one-tap microphone mute.
-
-### Visual & capture
-
-- **ScreenDraw** - draw on top of the desktop.
-- **FancyShot** - screen capture, live or frozen.
-- **FancyShotBrowser** - browse and reopen your past FancyShot captures.
-- **PhotoEditor** - open the FancyShot annotation editor on any image file.
-- **ScreenRecording** - record the screen (or a window/region) to `.mp4`.
-- **ScreenRuler** - an on-screen ruler/protractor for measuring pixels and angles.
-- **ColorPicker** - pixel-accurate color picker.
-- **ColorPickerInstant** - grab the color under your cursor instantly, no picker window.
-- **EditColor** - tweak a color's hue/saturation/brightness and copy the result.
-- **ImageConverter** - convert images between formats.
-- **PresentMode** - a distraction-free presentation overlay (dim the desktop, highlight the cursor).
-- **Keystrokes** - show your keypresses on screen, handy for demos and recordings.
-- **QuickSnapStandalone** - open the [QuickSnap](#-quicksnap) zone picker without going through the taskbar.
-- **Spotlight** - dim/blur everything except what you're focused on.
-- **OCR** - grab text off your screen straight into the clipboard.
-- **Emoji** - a searchable emoji picker.
-
-### Security & privacy
-
-- **Vault** - store API keys and secrets, optionally encrypted (PBE with AES-CBC). It's one-way encryption, so don't lose your password!
-- **Authenticator** - generate one-time passwords (OTP). Add accounts via backup file or QR scan, with optional encryption.
-- **ClipboardHistory** - browse what you copied; choose how many days to keep.
-- **BlockKeyboard** - block keyboard input so you can clean your keyboard, or make your PC cat-proof while you're away.
-- **PinWindow** - keep the last active window always on top.
-- **CloseOnFocusLoss** - toggle whether the QuickMenu closes when it loses focus.
-
-### System & environment
-
-- **TaskManager** - open Task Manager.
-- **VirtualDesktop** - left/right click to move between virtual desktops (it cycles).
-- **ToggleTaskbar** - show/hide the Windows taskbar.
-- **ToggleWallpaperMode** - switch between your wallpaper and a black screen.
-- **ToggleDesktop** - minimize everything and show the desktop.
-- **ToggleWindowsTheme** - flip Windows between light and dark (can be scheduled).
-- **HideDesktopFiles** - hide/show desktop icons for a clean desktop.
-- **ToggleHiddenFiles** - show/hide hidden files in Explorer.
-- **AlwaysAwake** - keep the machine awake while you work.
-- **MouseJiggler** - nudge the mouse periodically so the system stays awake/active.
-- **MouseControl** - control the mouse pointer with gestures/keys.
-- **Brightness** - adjust your monitor's brightness.
-- **MonitorInput** - switch a monitor's input source (HDMI/DP/etc.).
-- **HDR** - toggle Windows HDR on/off.
-- **Bluetooth** - manage Bluetooth devices: pair, connect and disconnect.
-- **FolderIcon** - change a folder's icon.
-- **Adb** - quick Android Debug Bridge (`adb`) commands for a connected device.
-- **Steam** - quick access to your Steam library/friends.
-- **YtDlp** - download video/audio from a URL via `yt-dlp`.
-
-### Utilities & reference
-
-- **Timers** - persistent timers that survive a restart.
-- **Countdown** - a simple countdown.
-- **Calculator** - with variable support.
-- **TimeZone** - compare time zones and plan meetings.
-- **CurrencyConverter** - live rates plus a monthly chart.
-- **Translator** - a Google Translate wrapper.
-- **Weather** - hourly and daily, for multiple locations.
-- **QrScanner** - scan a QR code straight off your screen.
-- **CustomChars** - accents, currency symbols and math characters to copy.
-- **[TextSnippets](docs/snippets.md)** - searchable, tagged templates with dynamic placeholders, named inputs, JSON import/export, and Windows keyword expansion.
-- **UniversalConverter** - a general-purpose converter (units, bases, encodings and more) in one box.
-- **DevToolbox** - a grab-bag of dev utilities (formatters, encoders/decoders, generators…).
-- **Wallpapers** - browse wallpapers from a folder you pick.
-- **ChangeTheme** - flip the QuickMenu between light and dark.
-- **QuickMenuDesign** - change the QuickMenu layout and colors.
-- **QuickMenuSettings** - jump straight to the QuickMenu settings panel.
-- **DiskCleanup** - check specific folder sizes and clear them.
-- **ShutDown** - schedule a shutdown at a set time or after a delay; can be persistent.
-- **TrktivityToday** - a quick summary of today's [Trktivity](#-trktivity) activity.
-- **Subscription** - track recurring subscriptions and what they cost you.
-- **AiUsage** - keep an eye on your Claude/Codex API usage.
+| Group | Actions |
+| --- | --- |
+| **Launch & organize** | Launcher, QuickActions Menu, QuickLaunch, Apps, Bookmarks, CLI Book, Desktop Files, Notion, Obsidian, Memos, Workspaces, Window Layouts, Plugin Manager |
+| **Audio & media** | Audio, Media Control, Music Player, Spotify, Browser Media, App Audio Control 1–5, Mic Mute |
+| **Capture & visual** | FancyShot, FancyShot Browser, Photo Editor, Screen Draw, Screen Recording, Rewindly, Screen Ruler, Spotlight, OCR, QR Scanner, Color Picker, Instant Color Picker, Edit Color, Image Converter, Video Converter, Present Mode, Keystrokes, Emoji |
+| **System** | Task Manager, Virtual Desktop, Toggle Taskbar, Toggle Desktop, Wallpaper Mode, Windows Theme, Hide Desktop Files, Toggle Hidden Files, Always Awake, Mouse Jiggler, Mouse Control, Brightness, Monitor Input, HDR, Bluetooth, Folder Icon, Pin Window, Block Keyboard, Shutdown Scheduler, Disk Cleanup |
+| **Security** | Vault, Authenticator, Clipboard History |
+| **Utilities** | Timers, Countdown, Reminders, Calculator, Time Zones, Currency Converter, Universal Converter, Translator, Weather, Custom Characters, [Text Snippets](docs/snippets.md), Dev Toolbox, Wallpapers, Subscriptions, Trktivity Today |
+| **Dev & downloads** | ADB, Steam, yt-dlp, AI usage (Claude, Codex, Cursor, Grok, Antigravity, OpenCode) |
+| **Tabame** | QuickMenu Design, Change Theme, QuickMenu Settings, Close on Focus Loss, Changelog |
 
 ---
 
-# 🪟 QuickSnap
+## 🪟 Window management
 
-My take on PowerToys FancyZones, for when the built-in Windows snapping isn't flexible enough.
+- **QuickSnap**: start dragging a window and right-click to show snap zones, or middle-click a window in the QuickMenu. There's also a standalone zone picker.
+- **Hooks**: link windows so that focusing one brings the others forward too, e.g. a chat window next to your editor.
+- **Window Layouts & Workspaces**: save the position and size of a set of windows and restore them with one click.
+- **Predefined sizes**: resize a window to a saved size from its right-click menu.
+- **Virtual desktops**: move windows between desktops by dragging them in the taskbar.
+- **Pin Window**: keep any window always on top.
 
-- Start dragging a window and **right click** to pop up preset zones at the top of the screen - drop the window into the one you want.
-- Or **middle click** any window in the QuickMenu taskbar to open the zone picker for it.
-
-You can also **hook windows together**: focus one and the others come up with it. Right click a window in the QuickMenu to set that up - handy for keeping a chat window glued to whatever you're working in.
-
-![quick_snap](https://raw.githubusercontent.com/far-se/tabame/main/resources/quicksnap.gif)
-
----
-
-# 🖱️ QuickClick
-
-Move the mouse without touching the mouse. QuickClick drops a grid over your screen, each cell labeled with two letters - press the row letter, then the column letter, and the cursor jumps right there. It's great for when your hand's already on the keyboard, or just to give your wrist a break.
-
-- **Aim** - the grid columns sit across the top and the rows down the left. Type the column key then the row key (or the other way around) and the cursor lands in that cell.
-- **Click & drag** - dedicated keys for left click, right click and drag, so you never reach for the mouse.
-- **Scroll** - keys for scrolling up/down and left/right.
-- **Nudge** - arrow keys (plus your own extra bindings) for tiny pixel-level adjustments after you've landed.
-- **Zone mode** - split the screen into four quadrants, pick one, then get the full grid _inside_ just that quadrant for much finer aim on big monitors.
-- **Multi-monitor** - jump the grid to the next/previous monitor.
-- **Overlay toggle** - hide the grid lines if they're in the way, and pop up a built-in cheat sheet of every key any time you forget one.
-
-All the keys (the grid letters, click/drag/scroll, monitor switching, etc.) are yours to configure.
-
-![quickclick](https://raw.githubusercontent.com/far-se/tabame/main/resources/quickclick.gif)
+![QuickSnap](https://raw.githubusercontent.com/far-se/tabame/main/resources/quicksnap.gif)
 
 ---
 
-<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/music_player.webp" align="right" width="250" height="auto" alt="MusicPlayer">
+## ⌨️ Hotkeys
 
-# 🎶 Audio & Music
+**Each hotkey has triggers, and each trigger runs a chain of actions.**
 
-Audio was one of the main reasons I built this. You can switch output devices instantly, change volume by scrolling, and set per-app volumes. Every app that makes sound gets its own little media control, and you can choose which `exe`s always show theirs. You can also slim down the Windows volume OSD, hide its media part, or turn it off completely.
+- **Triggers:** press, double press, hold for a set time, mouse movement in a direction, or a click inside a region of a window (pixels or %, from any corner).
+- **Conditions:** only in a certain window (by title, exe or class), or only when a variable has a certain value.
+- **Keys:** mouse buttons 4/5, double `Alt`, holding a modifier on its own, chords, and left or right modifiers.
+- **Actions:** send keys, send a hotkey, run a Tabame function, set a variable, or send a click. Chain as many as you need.
 
-## Music player
-
-There's a proper little music player built into the menu - not just play/pause buttons, but a library you can actually browse.
-
-- **Local + server** - one interface for your indexed local folders **and** Subsonic-compatible remote libraries.
-- **Browse your way** - by Artist, Album, or Folder, with recursive folder playback.
-- **Session memory** - it remembers your queue, playlists and search state, so you pick up where you left off.
-- **Gesture playback** - drag to seek, watch buffering, and see live library stats.
-- **Hook external players** - add quick buttons to control Spotify, YouTube Music and others from the same place.
+For example, one key can open Tabame on a tap, jump to the previous window on a double tap, and switch desktops when you move the mouse while holding it. Hotkeys can be exported and imported. Mouse gestures run in native C++ to keep CPU use low.
 
 ---
 
-# 🖥️ Screen Tools
+## 🖱️ QuickClick
 
-A set of overlays for drawing on, capturing, focusing and sampling your screen.
+Control the mouse from the keyboard. A grid of two-letter cells covers the screen. Type a cell's letters and the cursor jumps there.
 
-## Screen Draw
+- Keys for left click, right click, drag and scrolling, and arrow keys for fine movement.
+- **Zone mode** splits the screen into quadrants for more precise aim on large monitors.
+- Move the grid between monitors, hide the grid lines, and open a key cheat sheet.
+- You can change every key.
 
-Draw straight on top of the desktop - great for presentations or explaining something.
-
-- Pen, highlighter, lines, rectangles, ellipses, arrows.
-- Rulers, guides and sequential step markers (1, 2, 3…).
-- Live magnifier, blur and pixelate (good for hiding things on the fly).
-- Text with font and background control.
-- A toggleable grid and keyboard shortcuts to keep it fast.
-
-![screen_draw](https://raw.githubusercontent.com/far-se/tabame/main/resources/screen_draw.gif)
-
-## Fancyshot
-
-Take a screenshot and edit it right there, no jumping to another app.
-
-- Full annotation suite inside the capture itself.
-- Blur or pixelate sensitive info before you save.
-- Save to disk or copy straight to the clipboard.
-- Markup tools (rulers, arrows, text) for documentation.
-
-![fancyshot](https://raw.githubusercontent.com/far-se/tabame/main/resources/fancyshot.gif)
-
-<!--![1666548921040895](https://user-images.githubusercontent.com/20853986/197408844-5a706e3f-685d-49ff-b41f-d45f03ef5da4.png)-->
-
-## Photo Editor
-
-The same editor that powers screen captures, but you can also open it on any image file (`.png`, `.jpg`, `.bmp`, `.gif`) and mark it up properly. It's a real little image annotator, not just a scribble layer.
-
-- **Draw** - pen, highlighter, lines, rectangles, ellipses and arrows, with a color palette and adjustable stroke.
-- **Measure & label** - rulers, a size box, numbered step counters (1, 2, 3…) and info balloons for callouts.
-- **Text & emoji** - proper text with a font picker and optional background, plus emoji.
-- **Hide things** - blur, pixelate, or **smart delete** a region (it fills the gap to make stuff disappear).
-- **Add to it** - drop in another image, and use the live magnifier or spotlight to draw attention.
-- **Polish it** - apply a FancyShot preset as a backdrop (stock or custom background, padding, watermark) so a plain screenshot ends up looking presentable.
-- **Output** - save the edited image to disk or copy it straight to the clipboard.
-
-## Screen Recording
-
-Record your screen to an `.mp4` without installing yet another recorder.
-
-- **Pick what to record** - a region you draw, a whole monitor, or a single window.
-- **Sound, your way** - record nothing, system audio, your mic, or both at once.
-- **Cursor toggle** - show or hide the mouse cursor in the recording.
-- **Quality control** - set the video bitrate so you can balance file size against sharpness.
-- **Two backends** - it uses Windows' built-in Graphics Capture by default, or you can point it at your own `ffmpeg` command if you want full control.
-
-It runs as a small always-on-top overlay so the controls stay out of your way while you record.
-
-## Spotlight
-
-Dim and blur the whole screen except the part you care about.
-
-- Isolate the active window, or a region you draw.
-- Adjust the blur and dim strength live.
-- Dedicated hotkeys to raise/lower visibility.
-- Built for presenting and focused explanations.
-
-## Color Picker
-
-- A small always-on-top, frameless window for uninterrupted sampling.
-- An 11×11 grid so you can land on the exact pixel.
-- Hex/RGB copied straight to the clipboard.
-- Handy for design work and debugging.
+![QuickClick](https://raw.githubusercontent.com/far-se/tabame/main/resources/quickclick.gif)
 
 ---
 
-# ⌨️ Hotkeys
+<img src="https://raw.githubusercontent.com/far-se/tabame/main/resources/music_player.webp" align="right" width="240" alt="Music player">
 
-I tried to make hotkeys do a lot with a little. One key press can chain several actions.
+## 🎶 Audio & music
 
-**Each hotkey has triggers, and each trigger can fire multiple actions.**
+- Switch output and input devices, set volume per app, and set a default volume per app that applies when it opens.
+- Each app that's playing sound gets its own media controls. Choose which exes always show them.
+- Make the Windows volume OSD smaller, hide its media section, or turn it off.
+- **App Audio Control 1–5**: control specific players (YouTube Music, MusicBee, Namida and others). Drag to seek.
 
-Triggers can be:
+**Music player.** Built into the QuickMenu and the Launcher (`mp `).
+- Plays local folders and Subsonic servers.
+- Browse by artist, album or folder.
+- Remembers your last 10 queues. Name a queue to keep it.
 
-- **Press** - a normal tap.
-- **Double press** - with adjustable timing.
-- **Hold** - fire after holding for a set duration.
-- **Mouse movement** - based on direction, either while moving or at the end.
-- **Region** - only inside a specific part of a window (in pixels or %, anchored to any corner).
-
-You can also limit a trigger to a specific window (by title, exe or class), check a variable for more complex logic, and even use special bindings like mouse buttons 4/5, double-tapping `Alt`, modifier-only holds, and chords.
-
-Actions can be: **send keys**, **send a hotkey**, **run a Tabame function**, **set a variable**, or **send a click**. You can stack as many as you want.
-
-So with a single hotkey you can: open Tabame, jump to your previous window, toggle the taskbar, open the start menu, open a new Chrome tab, change the volume or switch desktops - all without memorizing a different shortcut for each.
+<br clear="right"/>
 
 ---
 
-# 📚 Books & Notes
+## 🖥️ Screen tools
 
-A few "shelves" for the things you keep coming back to. All reachable from the Launcher.
+**FancyShot.** Take a screenshot and annotate it right away. Save presets with a background, padding, rounded corners and a watermark to make screenshots ready to share. Copy the result or save it to disk. FancyShot Browser lists your past captures.
 
-- **Bookmarks** - save folders, links and commands, organized into groups with an emoji each so you can tell them apart. Open them by typing `b ` then the name, e.g. `b tabame`. I keep a "Tabame" group with the VS Code command, the release folder and the GitHub page - `b tabame` and arrow keys beats clicking around.
-- **Apps** - your bookmarked apps, sorted into categories.
-- **CLI Book** - saved terminal commands, with support for custom parameters (like a file path). Copy, run, or run inside a folder.
-- **Notion** - search and open pages from your Notion workspace.
-- **Memos** - quick notes and snippets you'll want later.
+![FancyShot](https://raw.githubusercontent.com/far-se/tabame/main/resources/fancyshot.gif)
 
----
+**Photo Editor.** The FancyShot editor, for any image file.
+- Pen, highlighter, shapes and arrows.
+- Rulers, numbered steps and callout balloons.
+- Text and emoji.
+- Blur, pixelate, or smart delete (removes a region and fills it in).
 
-# 🔐 Vault & Authenticator
+**Screen Draw.** Draw over the desktop, for presentations. Pen, shapes, arrows, rulers, guides, step markers, text, a live magnifier, blur and pixelate, and a grid.
 
-- **Vault** - a place for your API keys, passwords and secrets. Optionally protect it with a password (PBE with AES-CBC). The encryption is one-way, so if you lose the password the data is gone - there's no backdoor.
-- **Authenticator** - a built-in OTP generator (the 6-digit 2FA codes). Add accounts by scanning a QR code or importing a backup file, and encrypt the file if you want.
+![Screen Draw](https://raw.githubusercontent.com/far-se/tabame/main/resources/screen_draw.gif)
 
----
+**Screen Recording.** Record a region, a monitor or a window to `.mp4`.
+- Audio: system, microphone or both.
+- Show or hide the cursor, and set the bitrate.
+- Uses Windows Graphics Capture, or your own `ffmpeg` command.
 
-# 📋 Clipboard History
+**Rewindly.** Keeps a rolling recording of all your monitors so you can save the last few minutes after something has already happened.
 
-Everything you copy, kept around so you can paste it again later. You decide how many days of history to keep, and you can browse it from the QuickMenu or the Launcher.
-
----
-
-# 📅 Reminders
-
-**Reminders** can repeat or fire once a day. Choose which weekdays they're active, and for repeating ones set the interval window. You can get a toast notification or an audio one.
-
-- **Persistent reminders** stick around until you click them off - there's a warning sign in the QuickActions menu when one is waiting. Good for medication.
-- **Interval reminders** fire every X days. Set "every 5 days starting Monday" and it'll hit Saturday, then Thursday, then Tuesday, and so on.
-
-<img src="https://user-images.githubusercontent.com/20853986/200884861-d761c8bc-6885-43d2-86fe-119c1d6b60e3.png" align="right" width="250" height="auto" alt="Trktivity.">
----
-
-# 📝 Trktivity
-
-Trktivity tracks how you use your computer 🧐 - keystrokes, mouse pings every few seconds, and which app/window you had focused (if you set filters for it).
-
-- It's **off by default**. Everything stays **on your machine** and is never sent anywhere - it's just normalized JSON files in a local folder you can open straight from the UI.
-- It tells idle time apart from active time, and can merge mouse events to keep logs small.
-- Use regex to normalize noisy window titles per app, and flip a single global switch to kill all tracking.
-
-For viewing, you get **heat maps** of daily intensity, **activity charts** in half-hour buckets, **daily stats** (totals, idle time, multi-day ranges), **focus tables** broken down by app and title, a **timeline** for a chosen range, and **pattern** spotting for your repeated focus/distraction cycles.
+**And:**
+- **Spotlight**: dim and blur everything except a window or region.
+- **Screen Ruler**: measure pixels and angles.
+- **Color Picker**: an 11×11 zoom grid.
+- **OCR**: copy text from the screen.
+- **QR Scanner**: read QR codes on screen.
+- **Keystrokes**: show your key presses on screen.
+- **Present Mode**: dim the desktop and highlight the cursor.
 
 ---
 
-# ✨ Wizardly
+## 📚 Productivity
 
-A bunch of file and folder tools. You can add them to the Windows right-click menu for quick access.
-
-- **Search Everywhere** - search text inside a folder, recursively. Use regex, case-sensitivity, or whole-word matching. The reason I built it: you can **exclude** files/folders, so `node_modules` and friends never clutter your results (something Notepad++ and VS Code annoyingly can't do).
-- **Project Overview** - point it at a codebase and it counts lines of code, splits them into code / non-code / comments / empty, and breaks down the language mix. It even works out how many books you could've written with the same number of characters.
-- **Batch Rename** - rename files in bulk with patterns, sequential numbers and lists. Turn `IMG_20220725_121728.jpg` into `25 July 2022.jpg`.
-- **Folder Size Scan** - scan recursively to see what's eating your disk, and delete folders right there.
-- **Context Menu Cleaner** - review the apps that added themselves to your right-click menu and disable the ones you don't want.
-- **Wallpaper Scheduler** - per-monitor wallpaper rotation on a schedule, from a gallery you choose.
-- **Image Tools** - Center Images in Bulk and Split image based on a grid.
-- **Hosts Editor** - edit your system `hosts` file from inside Tabame (needs admin rights).
-
----
-
-# 🎨 Theme
-
-Make it look how you like. Change the background, text and accent colors - pick from presets or set your own. The QuickMenu has a soft gradient down the middle whose opacity you can tweak too, and there's a light/dark switch that can flip on a schedule.
-
-On top of the colors, both the QuickMenu and the Launcher come with several built-in **designs** (layouts), so you can pick the vibe that fits you instead of being stuck with one look.
-
-Switch designs from the **QuickMenuDesign** action, and brand it as your own with a custom icon and a splash image above the menu if you want.
+- **Bookmarks**: folders, links and commands in groups with emoji labels. Type `b tabame` to jump to one.
+- **Apps**: your apps, sorted into categories.
+- **CLI Book**: saved terminal commands with parameters. Copy them, or run them in Tabame with a live console.
+- **[Text Snippets](docs/snippets.md)**: tagged templates with placeholders and inputs, keyword expansion anywhere in Windows, and JSON import/export.
+- **Quicklinks**: websites, searches, files and folders, with aliases.
+- **Memos, Notion, Obsidian**: notes you can search from the QuickMenu or the Launcher.
+- **Clipboard History**: keeps what you copy for as many days as you choose.
+- **Reminders**: one-off, daily, weekday or every N days. Get a toast, a sound, or the message read aloud. Persistent reminders keep showing a warning until you dismiss them, useful for medication.
+- **Timers & Countdown**: timers survive a restart.
+- **Subscriptions**: track recurring payments and their total cost.
 
 ---
 
-# 🙃 Outro
+## 🔐 Security
 
-I started this to learn Dart and Flutter. In my head it was only ever going to be the QuickMenu - but every time I used it I had another idea, and it snowballed into Tabame. It's grown a lot, and I'm kind of proud of how much one person managed to cram into it.
+- **Vault**: API keys and secrets, optionally encrypted with a password (PBE, AES-CBC). There's no recovery, so if you lose the password the data is gone.
+- **Authenticator**: 2FA codes (OTP). Add accounts from a QR code or a backup file, with optional encryption.
+- **Block Keyboard**: lock input while you clean the keyboard or step away.
 
-### If you find it useful, you can [buy me a coffee](https://www.buymeacoffee.com/far.se) ☕
+---
+
+## 📝 Trktivity
+
+An optional activity tracker. It's off by default and keeps everything on your PC as plain JSON.
+
+- Records key presses, mouse activity and, if you add filters, the focused app or window. Separates idle time from active time.
+- Views: heat maps, half-hour activity charts, daily stats, focus tables by app and title, a timeline, and repeating focus/distraction patterns.
+- Clean up window titles with regex per app. One switch turns all tracking off.
+
+---
+
+## ✨ Wizardly
+
+File and folder tools. Open them from the Windows right-click menu or with `wiz ` in the Launcher.
+
+| Tool | What it does |
+| --- | --- |
+| **Search Text** | Search inside files with regex, case and whole-word options, and exclude folders such as `node_modules`. |
+| **Project Overview** | Count lines of code, comments and blank lines, by language, for a folder or a GitHub/GitLab repo. |
+| **Batch Rename** | Rename with patterns, counters and lists, e.g. `IMG_20220725_121728.jpg` to `25 July 2022.jpg`. |
+| **Folder Size** | Find what's using disk space and delete it. |
+| **Context Menu Cleaner** | Turn off entries that apps added to the right-click menu. |
+| **Wallpaper Scheduler** | Rotate wallpapers per monitor on a schedule. |
+| **Image Tools** | Center images in bulk, or split an image into a grid. |
+| **Hosts Editor** | Edit the `hosts` file (needs admin). |
+
+---
+
+## 🎨 Designs & themes
+
+- **55 QuickMenu designs and 54 Launcher designs**: minimal, glass, retro, terminal, anime, shader-based CRT and liquid metal, Windows XP/98 and more.
+- Light and dark palettes for each design, editable colors and fonts, and Blur, Acrylic or Glass backgrounds.
+- Corner styles: rounded, squircle or bezel.
+- Windows' light/dark theme can switch on a schedule.
+- Add your own icon and a splash image above the menu.
+
+---
+
+## 🛠 Bugs, building & support
+
+**Found a bug?** [Open an issue](https://github.com/Far-Se/tabame/issues). Attach a copy of `errors.log` from the data folder, with any tokens, private paths and clipboard contents removed.
+
+**Build it yourself:**
+1. Install Flutter for Windows and, in the Visual Studio Installer, the **ATL** component.
+2. Run `flutter run -d windows`, or `flutter build windows` for a release build in `build\windows\x64\runner\Release`.
+
+**Why Tabame exists.** I built it to learn Dart and Flutter. It was only meant to be the QuickMenu, but every time I used it I thought of something else to add.
+
+If it's useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/far.se) ☕
