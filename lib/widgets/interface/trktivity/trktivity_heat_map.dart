@@ -54,15 +54,17 @@ class TrktivityHeatMapState extends State<TrktivityHeatMap> {
   double get _columnWidth => cellSize + cellSpacing;
 
   void _buildWeeks() {
+    // Dates are in UTC, where every day has 24 hours. In local time these steps
+    // skip or repeat a day when the clocks change.
     DateTime today = DateTime.now();
-    today = DateTime(today.year, today.month, today.day);
+    today = DateTime.utc(today.year, today.month, today.day);
 
     DateTime firstDay;
     if (selectedDaysRange == null) {
       if (widget.allDates.isNotEmpty) {
         List<String> sorted = List<String>.from(widget.allDates)..sort();
         try {
-          firstDay = DateFormat("yyyy-MM-dd").parse(sorted.first);
+          firstDay = DateFormat("yyyy-MM-dd").parseUtc(sorted.first);
         } catch (e) {
           firstDay = today.subtract(const Duration(days: 364));
         }
