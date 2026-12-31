@@ -63,9 +63,11 @@ class _TrktivityTodayPanelState extends State<_TrktivityTodayPanel> {
   bool _loading = true;
   bool _editing = false;
 
+  /// Today's date in UTC, where every day has 24 hours, so stepping by days
+  /// does not skip or repeat one when the clocks change.
   static DateTime _today() {
     final DateTime n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
+    return DateTime.utc(n.year, n.month, n.day);
   }
 
   static String _dateStr(DateTime d) => DateFormat("yyyy-MM-dd").format(d);
@@ -113,7 +115,7 @@ class _TrktivityTodayPanelState extends State<_TrktivityTodayPanel> {
   }
 
   void _goToDay(DateTime day) {
-    final DateTime d = DateTime(day.year, day.month, day.day);
+    final DateTime d = DateTime.utc(day.year, day.month, day.day);
     if (_dateStr(d) == _dateStr(_date)) return;
     setState(() => _date = d);
     _load();

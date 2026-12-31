@@ -125,7 +125,7 @@ class Subscription {
           nextDate = DateTime(nextDate.year + 1, nextDate.month, nextDate.day);
           break;
         case BillingCycle.weekly:
-          nextDate = nextDate.add(const Duration(days: 7));
+          nextDate = nextDate.copyWith(day: nextDate.day + 7);
           break;
       }
     }
@@ -135,9 +135,10 @@ class Subscription {
   bool isBillingOnDate(DateTime cellDate) {
     if (!isActive) return false;
 
-    // Normalize both dates to midnight (Year, Month, Day only) to avoid time mismatches
-    final DateTime normalizedCell = DateTime(cellDate.year, cellDate.month, cellDate.day);
-    final DateTime normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
+    // Normalize both dates to midnight (Year, Month, Day only) to avoid time mismatches.
+    // UTC keeps every day at 24 hours, also when the local clocks change in between.
+    final DateTime normalizedCell = DateTime.utc(cellDate.year, cellDate.month, cellDate.day);
+    final DateTime normalizedStart = DateTime.utc(startDate.year, startDate.month, startDate.day);
 
     // If the calendar cell is strictly before the day the subscription starts, skip it
     if (normalizedCell.isBefore(normalizedStart)) return false;
@@ -175,7 +176,7 @@ class Subscription {
     while (true) {
       switch (billingCycle) {
         case BillingCycle.weekly:
-          evaluationDate = evaluationDate.add(const Duration(days: 7));
+          evaluationDate = startDate.copyWith(day: startDate.day + 7 * occurrences);
           break;
         case BillingCycle.monthly:
           evaluationDate = DateTime(evaluationDate.year, evaluationDate.month + 1, evaluationDate.day);
