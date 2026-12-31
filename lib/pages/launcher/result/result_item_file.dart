@@ -51,9 +51,13 @@ class LauncherListItem extends StatelessWidget {
     required this.onTap,
     required this.onHover,
     required this.onRemoveFromHistory,
+    this.subtitleRoot,
   });
 
   final FileSystemEntity entity;
+
+  /// When set, the subtitle shows the path relative to this folder.
+  final String? subtitleRoot;
   final bool isSelected;
   final bool isRepeating;
   final Color accent;
@@ -86,7 +90,7 @@ class LauncherListItem extends StatelessWidget {
                   child: FileResultIcon(path: path),
                 ),
       title: name.replaceFirst('.lnk', ''),
-      subtitle: path,
+      subtitle: _relativeSubtitle(path, subtitleRoot),
       badge: _FileKindBadge(
         isDirectory: entity is Directory,
         accent: Design.accent,
@@ -94,6 +98,13 @@ class LauncherListItem extends StatelessWidget {
       ),
     );
   }
+}
+
+String _relativeSubtitle(String path, String? root) {
+  if (root == null || root.isEmpty) return path;
+  final String prefix = root.endsWith(r'\') ? root : '$root\\';
+  if (path.length <= prefix.length || !path.toLowerCase().startsWith(prefix.toLowerCase())) return path;
+  return path.substring(prefix.length);
 }
 
 // ---------------------------------------------------------------------------

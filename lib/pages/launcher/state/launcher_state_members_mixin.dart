@@ -365,7 +365,8 @@ mixin _LauncherStateMembersMixin on State<Launcher> {
   Widget _buildBookmarkResult(BuildContext context, ThemeData theme, BookmarkSearchResult result, int index,
       bool isSelected, bool isRepeatingKey);
   Widget _buildFileResult(BuildContext context, ThemeData theme, FileSystemEntity entity, int? nodeId, int index,
-      bool isSelected, bool isRepeatingKey);
+      bool isSelected, bool isRepeatingKey,
+      {String? displayRoot});
   Widget _buildAppResult(BuildContext context, ThemeData theme, LauncherAppResult app, int? nodeId, int index,
       bool isSelected, bool isRepeatingKey);
   Widget _buildNotionResult(

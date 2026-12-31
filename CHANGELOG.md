@@ -5,7 +5,8 @@
 - Added tabs to the Launcher. `Ctrl+T` opens a tab, `Ctrl+1`-`Ctrl+9` jumps to one, `Ctrl+Tab` and `Ctrl+Shift+Tab` cycle through them, and `Ctrl+W` or a middle-click closes one.
 - Added `Ctrl+S` in the Launcher to save the session. Saved tabs, plugins, and pages stay open when the Launcher is hidden or QuickMenu switches pages, and saved tab searches come back after a restart. A bookmark button in the search field saves the session too.
 - Added the `Pins` Launcher plugin. Save links to boards, with descriptions, tags, and prices written by Claude Code or Codex.
-- Pasting a Windows path into the Launcher shows that file or folder and its parent folder. Quoted paths, `file:` links, network paths, and `%ENV%` variables all work.
+- Typing or pasting a Windows path into the Launcher shows that file and its folder, or lists everything inside a folder. Quoted paths, `file:` links, network paths, and `%ENV%` variables all work.
+- Add ` ~name` after a folder path, like `E:\Projects ~issues`, to search all its subfolders for files and folders with that name. Results show their path relative to the folder you typed.
 - Reminders can now repeat.
 - Every Launcher design shows the date and time in its footer or status bar.
 

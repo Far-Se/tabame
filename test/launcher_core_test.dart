@@ -169,5 +169,23 @@ void main() {
         expect(parse(input), isNull, reason: input);
       }
     });
+
+    test('splits a trailing ~filter off the path', () {
+      final Map<String, List<String?>> cases = <String, List<String?>>{
+        r'E:\Projects\ ~ISSUES': <String?>[r'E:\Projects', 'ISSUES'],
+        r'"E:\My Docs" ~my notes': <String?>[r'E:\My Docs', 'my notes'],
+        r'E:\Projects ~': <String?>[r'E:\Projects', null],
+        r'E:\Projects': <String?>[r'E:\Projects', null],
+        r'C:\PROGRA~1': <String?>[r'C:\PROGRA~1', null],
+        r'C:\docs\~$draft.docx': <String?>[r'C:\docs\~$draft.docx', null],
+        r'%userprofile% ~todo': <String?>[r'C:\Users\me', 'todo'],
+      };
+      cases.forEach((String input, List<String?> expected) {
+        final LauncherPathQuery? parsed = LauncherPathInput.tryParseQuery(input, environment: env);
+        expect(parsed?.path, expected[0], reason: input);
+        expect(parsed?.filter, expected[1], reason: input);
+      });
+      expect(LauncherPathInput.tryParseQuery('chrome ~x', environment: env), isNull);
+    });
   });
 }

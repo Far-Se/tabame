@@ -162,10 +162,11 @@ mixin _SearchMixin on _LauncherStateMembersMixin {
         searchMode == LauncherSearchMode.mixed;
 
     // A pasted Explorer path (`C:\…`, `"C:\…"`, `C:\\…`, `\\server\share`)
-    // shows that file/folder directly. Skipped while browsing a folder: the
-    // browse keeps the pasted path as its query, so it must list contents.
-    final String? pastedPath = searchMode == LauncherSearchMode.mixed && _folderBrowsingStack.isEmpty
-        ? LauncherPathInput.tryParse(query)
+    // shows that file, or lists that folder; `C:\dir ~name` searches below
+    // it. Skipped while browsing a folder: the browse keeps the pasted path
+    // as its query, so it must list contents.
+    final LauncherPathQuery? pastedPath = searchMode == LauncherSearchMode.mixed && _folderBrowsingStack.isEmpty
+        ? LauncherPathInput.tryParseQuery(query)
         : null;
 
     if (isFileBrowsingMode && normalizedQuery.isNotEmpty && pastedPath == null) {

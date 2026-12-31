@@ -69,6 +69,10 @@ sealed class LauncherSearchResultItem {
   const LauncherSearchResultItem();
 
   const factory LauncherSearchResultItem.file(FileSystemEntity entity, [int? nodeId]) = LauncherFileResult.file;
+
+  /// A file found under [displayRoot]; its row shows the path relative to it.
+  const factory LauncherSearchResultItem.fileUnder(FileSystemEntity entity, String displayRoot) =
+      LauncherFileResult.under;
   const factory LauncherSearchResultItem.app(LauncherAppResult appResult, [int? nodeId]) = LauncherFileResult.app;
   const factory LauncherSearchResultItem.quickAction(QuickActionMenuEntry quickAction) = LauncherActionResult;
   const factory LauncherSearchResultItem.window(PlatformWindow window) = LauncherWindowResult;
@@ -82,6 +86,7 @@ sealed class LauncherSearchResultItem {
   const factory LauncherSearchResultItem.info(LauncherInfoResult infoResult) = LauncherUtilityResult.info;
 
   FileSystemEntity? get entity => null;
+  String? get displayRoot => null;
   int? get nodeId => null;
   LauncherAppResult? get appResult => null;
   QuickActionMenuEntry? get quickAction => null;
@@ -146,11 +151,21 @@ final class LauncherQuicklinkResult extends LauncherSearchResultItem {
 }
 
 final class LauncherFileResult extends LauncherSearchResultItem {
-  const LauncherFileResult.file(this.entity, [this.nodeId]) : appResult = null;
-  const LauncherFileResult.app(this.appResult, [this.nodeId]) : entity = null;
+  const LauncherFileResult.file(this.entity, [this.nodeId])
+      : appResult = null,
+        displayRoot = null;
+  const LauncherFileResult.under(this.entity, this.displayRoot)
+      : appResult = null,
+        nodeId = null;
+  const LauncherFileResult.app(this.appResult, [this.nodeId])
+      : entity = null,
+        displayRoot = null;
 
   @override
   final FileSystemEntity? entity;
+
+  @override
+  final String? displayRoot;
 
   @override
   final int? nodeId;

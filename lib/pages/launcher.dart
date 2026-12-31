@@ -412,6 +412,12 @@ class LauncherState extends State<Launcher>
       icon: Icons.search_rounded,
     )),
     const LauncherSearchResultItem.shortcut(LauncherShortcut(
+      label: r'C:\path ~name',
+      caption: 'Folder contents  ·  "~name" searches all subfolders',
+      prefix: r'C:\',
+      icon: Icons.folder_open_rounded,
+    )),
+    const LauncherSearchResultItem.shortcut(LauncherShortcut(
       label: "'",
       caption: 'Bookmarks / CLI / Apps',
       prefix: "'",
@@ -1372,7 +1378,8 @@ class LauncherState extends State<Launcher>
                                                       index, isSelected, isRepeatingKey);
                                                 } else if (result.isFile) {
                                                   resultWidget = _buildFileResult(context, theme, result.entity!,
-                                                      result.nodeId, index, isSelected, isRepeatingKey);
+                                                      result.nodeId, index, isSelected, isRepeatingKey,
+                                                      displayRoot: result.displayRoot);
                                                 } else if (result.isApp) {
                                                   resultWidget = _buildAppResult(context, theme, result.appResult!,
                                                       result.nodeId, index, isSelected, isRepeatingKey);

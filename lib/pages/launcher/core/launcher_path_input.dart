@@ -7,6 +7,10 @@ import 'dart:io';
 /// `C:\Users\me\file.txt`, `"C:\Users\me\file.txt"` (Copy as path),
 /// `C:/Users/me`, escaped `C:\\Users\\me`, UNC `\\server\share\dir`,
 /// `file:///C:/Users/me`, and `%USERPROFILE%\Desktop`.
+///
+/// [tryParseQuery] also accepts a recursive name filter after the path:
+/// `E:\Projects ~issues` searches every folder under `E:\Projects` for
+/// entries whose name contains `issues`.
 class LauncherPathInput {
   const LauncherPathInput._();
 
@@ -15,6 +19,25 @@ class LauncherPathInput {
   static final RegExp _envVar = RegExp(r'%([A-Za-z_][A-Za-z0-9_()]*)%');
   static final RegExp _separators = RegExp(r'[\\/]+');
   static final RegExp _invalidChars = RegExp(r'[<>|?*"\r\n\t]');
+
+  /// ` ~filter` at the end of the query. Whitespace before `~` keeps short
+  /// names like `PROGRA~1` and files like `~$doc.docx` part of the path.
+  static final RegExp _filterSuffix = RegExp(r'^(.*\S)\s+~([^~\\/]*)$', dotAll: true);
+
+  /// Like [tryParse], but also splits off a trailing ` ~filter`. An empty
+  /// filter (`C:\dir ~`) counts as no filter.
+  static LauncherPathQuery? tryParseQuery(String query, {Map<String, String>? environment}) {
+    final Match? match = _filterSuffix.firstMatch(query.trim());
+    if (match != null) {
+      final String? path = tryParse(match.group(1)!, environment: environment);
+      if (path != null) {
+        final String filter = match.group(2)!.trim();
+        return LauncherPathQuery(path, filter.isEmpty ? null : filter);
+      }
+    }
+    final String? path = tryParse(query, environment: environment);
+    return path == null ? null : LauncherPathQuery(path, null);
+  }
 
   /// Returns the normalized path when [query] looks like a pasted absolute
   /// path, or null when it is ordinary search text.
@@ -77,4 +100,14 @@ class LauncherPathInput {
     }
     return path;
   }
+}
+
+/// A pasted path plus an optional recursive name filter (` ~filter`).
+class LauncherPathQuery {
+  const LauncherPathQuery(this.path, this.filter);
+
+  final String path;
+
+  /// Text after ` ~`; null when the query only names a path.
+  final String? filter;
 }

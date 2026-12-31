@@ -116,7 +116,8 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
   }
 
   Widget _buildFileResult(BuildContext context, ThemeData theme, FileSystemEntity entity, int? nodeId, int index,
-      bool isSelected, bool isRepeatingKey) {
+      bool isSelected, bool isRepeatingKey,
+      {String? displayRoot}) {
     final Color accent = Design.accent;
     final VoidCallback onTap = (_searchMode == LauncherSearchMode.desktopOnly && entity is Directory)
         ? () => _browseFolder(entity.path)
@@ -133,6 +134,7 @@ mixin _ResultRowBuildersMixin on _LauncherStateMembersMixin {
       onTap: onTap,
       onHover: () => _selectResultFromMouse(index),
       onRemoveFromHistory: () {},
+      subtitleRoot: displayRoot,
     );
   }
 
