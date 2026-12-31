@@ -1,3 +1,29 @@
+# v2.5.0 - 31 Dec 2026
+
+## New Features
+
+- Added tabs to the Launcher. `Ctrl+T` opens a tab, `Ctrl+1`-`Ctrl+9` jumps to one, `Ctrl+Tab` and `Ctrl+Shift+Tab` cycle through them, and `Ctrl+W` or a middle-click closes one.
+- Added `Ctrl+S` in the Launcher to save the session. Saved tabs, plugins, and pages stay open when the Launcher is hidden or QuickMenu switches pages, and saved tab searches come back after a restart. A bookmark button in the search field saves the session too.
+- Added the `Pins` Launcher plugin. Save links to boards, with descriptions, tags, and prices written by Claude Code or Codex.
+- Pasting a Windows path into the Launcher shows that file or folder and its parent folder. Quoted paths, `file:` links, network paths, and `%ENV%` variables all work.
+- Reminders can now repeat.
+- Every Launcher design shows the date and time in its footer or status bar.
+
+## Improvements
+
+- `Ctrl+F` moves focus to the Launcher search field from anywhere except an open dialog.
+- The timer shortcut is now `$t` and the translate shortcut is `$tr`. The `$` command list shows each command's shortcut.
+- Launcher hotkey results list the new tab and session shortcuts.
+- Claude and Codex usage bars are split into segments, with a marker for the time elapsed or remaining in the usage window.
+- New installs start with the `Explorer` design for QuickMenu and the Launcher.
+
+## Fixes
+
+- Fixed typing going nowhere when a Launcher tab was shown, including plugin tabs and tabs shown when the Launcher reopens.
+- Fixed the Launcher window width for a tab opened while the Launcher is visible, and fixed the Launcher staying faded when a tab closed during the fade.
+- Fixed time-only fields in plugin forms opening the time picker at the wrong time.
+- Fixed the Timezone plugin failing to load zones such as `Etc/UTC`, `Etc/GMT+8`, and `Etc/GMT-14`.
+
 # v2.4.0 - 27 Dec 2026
 
 ## New Features
